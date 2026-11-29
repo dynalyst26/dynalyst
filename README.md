@@ -274,11 +274,11 @@ entry point. **Language models make every decision about the request; code adds 
 short, fixed list of exceptions** for what a prompt cannot guarantee (safety, cost, results
 that are numerically right, and an answer whose numbers are real).
 
-### The picture
+### Architecture in detail
 
 ![How a question is answered](docs/architecture.png)
 
-The same, at a glance:
+### Architecture at glance
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/flowchart-dark.png">
