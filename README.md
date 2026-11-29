@@ -84,8 +84,8 @@ Run every command below from the repository root (the folder that holds `README.
 
 | | |
 |---|---|
-| **Python** | 3.11, in a conda environment ([Miniconda](https://docs.conda.io/en/latest/miniconda.html) or Anaconda) |
-| **gfortran** | to build AUTO-07p once per machine (see [step 4](#4-build-auto-07p)) |
+| **Python** | 3.11, in a conda environment. Use [Miniforge](https://github.com/conda-forge/miniforge) (conda-forge only: no terms-of-service prompt, not blocked by institute networks) |
+| **gfortran** | to build AUTO-07p once per machine (see [step 4](#4-build-auto-07p)); on macOS, gfortran 16 from Homebrew |
 | **A language model** | an API key for a hosted model, or an open model you run yourself (see [step 6](#6-choose-a-language-model)). Not needed to install or to run the tests |
 | **A GPU** | optional; only speeds up building the knowledge-base index |
 
@@ -106,17 +106,17 @@ or unzip the release archive and `cd` into the `dynalyst/` folder it contains.
 bash setup_env.sh
 ```
 
-It creates the conda environment `dynalyst` (Python 3.11) and installs, in order: PyTorch,
-JAX 0.4.35, jaxkineticmodel from `vendor/jaxkineticmodel`, everything in `requirements.txt`,
-crnt4sbml, and this project (`pip install -e .`). It then builds AUTO-07p (step 4) and runs a
-few import checks. It takes a while; on a remote server, run it inside `tmux` or `screen`.
+It creates the conda environment `dynalyst` (Python 3.11, from conda-forge), installs gfortran
+(on macOS it uses Homebrew's gfortran 16), then, in order: PyTorch, JAX 0.4.35, jaxkineticmodel
+from `vendor/jaxkineticmodel`, everything in `requirements.txt`, crnt4sbml, and this project with
+the notebook interface. It then builds AUTO-07p (step 4) and runs a few import checks. It takes a while; on a remote server, run it inside `tmux` or `screen`.
 `ENV_NAME=myenv bash setup_env.sh` uses another environment name.
 
-**Windows: the same steps by hand**, in an *Anaconda Prompt* (or any terminal where `conda`
-works):
+**Windows: the same steps by hand**, in a *Miniforge Prompt* after installing gfortran
+(`winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT`; details in [`INSTALL.md`](INSTALL.md#windows)):
 
 ```bash
-conda create -n dynalyst python=3.11 -y
+conda create -y -n dynalyst --override-channels -c conda-forge python=3.11
 conda activate dynalyst
 pip install "torch>=2.6"
 pip install "jax==0.4.35"
@@ -135,8 +135,8 @@ Two installs need care, on every OS:
   cannot coexist with JAX. It runs on current versions; `dynalyst` aliases the few names it needs.
 - **JAX** is the CPU build, also on GPU machines: the agent's simulations are small, and the
   CUDA build of the pinned JAX 0.4.35 predates recent GPUs. `JAX_GPU=1 bash setup_env.sh`
-  installs the CUDA build instead. On a GPU machine, match PyTorch's CUDA version to your driver
-  (`setup_env.sh` uses `cu121`; see the top right of `nvidia-smi`).
+  installs the CUDA build instead. PyTorch comes from PyPI (`torch>=2.6`), whose Linux wheels
+  include CUDA.
 
 The exact package versions of the Linux install used for every run in the paper are in
 `env/requirements-lock.txt`, for when a newer release of a dependency breaks something.
@@ -170,9 +170,9 @@ It needs only `gfortran` on PATH; AUTO's own `configure` / `make` are not used.
 
 | OS | Getting gfortran |
 |---|---|
-| Windows | `winget install BrechtSanders.WinLibs.POSIX.UCRT`, or `conda install -c conda-forge m2w64-gcc-fortran` |
-| Linux | `sudo apt-get install -y gfortran`, or `conda install -c conda-forge gfortran` |
-| macOS | `brew install gcc` (needs `xcode-select --install`), or `conda install -c conda-forge gfortran` |
+| Windows | `winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT` |
+| Linux | installed by `setup_env.sh` (conda-forge); or `sudo apt-get install -y gfortran` / `sudo dnf install -y gcc-gfortran` |
+| macOS | `brew install gcc` (gfortran 16; needs `xcode-select --install`). conda-forge's gfortran 15 failed to build AUTO-07p on a current Mac |
 
 The library goes to `vendor/auto-07p/lib/<OS>-<CPU>-gfortran<version>/` (for example
 `win32-amd64-gfortran16`), so one copy of the project, synced between machines, works on each
@@ -187,7 +187,7 @@ tools on PATH. The Python code finds AUTO by itself.
 ```bash
 python scripts/build_auto.py --check         # AUTO-07p works
 python -m pytest -q -m "not auto"            # all but the 39 AUTO integration tests
-python -m pytest -q                          # the full suite (about 780 tests, 1–2 hours)
+python -m pytest -q                          # the full suite (1–2 hours)
 ```
 
 No test calls a language model, so no API key is needed.
@@ -198,7 +198,7 @@ environment and reactivate it (`setup_env.sh` does this for the CPU build):
 
 ```bash
 conda env config vars set CUDA_ROOT="$CONDA_PREFIX"     # Linux, macOS, Git Bash
-conda env config vars set CUDA_ROOT=%CONDA_PREFIX%      # Windows Anaconda Prompt
+conda env config vars set CUDA_ROOT=%CONDA_PREFIX%      # Windows Miniforge Prompt
 conda deactivate && conda activate dynalyst
 ```
 
@@ -274,11 +274,11 @@ entry point. **Language models make every decision about the request; code adds 
 short, fixed list of exceptions** for what a prompt cannot guarantee (safety, cost, results
 that are numerically right, and an answer whose numbers are real).
 
-### Architecture in detail
+### The picture
 
 ![How a question is answered](docs/architecture.png)
 
-### Architecture at glance
+The same, at a glance:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/flowchart-dark.png">
@@ -870,7 +870,9 @@ outputs/                 everything the tools write (created on first use)
 ```
 
 The prompts of the paper are in `notebooks/benchmarks/`, one notebook per part of the paper
-(see its `README.md`).
+(see its `README.md`). Only the first notebook, `01_markevich_run.ipynb`, shows every agent step and
+tool call under each prompt; the others show just the answer, its figures and its tables. Run
+`show_steps()` in a cell to see the steps in any notebook (`show_steps(False)` hides them again).
 
 `models/` is separate from `data/sbml_models/` on purpose: `pitchfork.xml` and
 `transcritical.xml` exist in both with different models inside.
@@ -883,7 +885,7 @@ The prompts of the paper are in `notebooks/benchmarks/`, one notebook per part o
 python -m pytest -q
 ```
 
-The suite (about 780 tests) covers the numerical tools against known answers, the AUTO
+The suite covers the numerical tools against known answers, the AUTO
 pipeline with real AUTO runs (skipped automatically when AUTO is not built; marker `auto`),
 every tool through the agent's own dispatch, and the agent's architecture end to end with
 scripted fake language models and real tools: plans written by the orchestrator, scoped

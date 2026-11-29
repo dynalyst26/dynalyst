@@ -4,6 +4,12 @@ Each notebook holds the prompts of one part of the paper as `ask("...")` cells. 
 with its plots and tables, appears below it. The prompt IDs (L0–L7, A1–N2, M01, D08, J0, …) are the IDs used in
 the paper and its S1 File.
 
+> [!NOTE]
+> **What you see under a prompt.** Only `01_markevich_run.ipynb` shows every agent step and tool call, to show how
+> Dynalyst works. The other notebooks show just the result: the prompt, then the answer, then its figures and
+> tables. To watch the steps in any notebook, run `show_steps()` in a cell (and `show_steps(False)` to hide them
+> again). Every step of every run is saved in `outputs/runs/` either way.
+
 **Install Dynalyst first:** see [`INSTALL.md`](../../INSTALL.md) at the root of the repository. It also explains
 how to start JupyterLab.
 
