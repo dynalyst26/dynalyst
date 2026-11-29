@@ -21,6 +21,10 @@ how to start JupyterLab.
    to look over a wider range), answer with `reply("yes")` (or `reply("no")`, or the parameter's name). Where the
    paper's run had such a question, a `reply(...)` cell follows the prompt: it sends the answer only if Dynalyst
    asked a question in your run, and otherwise does nothing, so you can run every cell from top to bottom.
+6. Each prompt's output starts with the prompt, then the answer, then its figures and tables. The notebooks hide
+   the agent's steps and tool calls, except `01_markevich_run.ipynb`, which shows them to show how Dynalyst works.
+   `show_steps()` shows them in any notebook and `show_steps(False)` hides them; the full record of every run is
+   saved in `outputs/runs/` either way.
 
 `ask_auto("...")` sends a prompt as the paper's evaluation scripts did: Dynalyst does not stop to ask before an
 AUTO-07p run.

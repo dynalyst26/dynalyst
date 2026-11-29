@@ -8,9 +8,14 @@ before and after the call
 rather than by parsing the agent's own paraphrased text for a path
 (unreliable, since gpt-4o-mini doesn't always repeat exact paths verbatim).
 """
+import contextlib
 import glob
+import html as _html
+import io
 import os
 import re
+import time
+import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -88,25 +93,165 @@ def show_figure(fig):
     display(HTML(fig.to_html(include_plotlyjs="cdn", full_html=False)))
 
 
-def _invoke(agent, query, history, verbose):
+class Answer(str):
+    """The answer text, returned by ask() for code that uses it. It is already shown above the
+    cell's end, so Jupyter does not print it a second time as a quoted string."""
+
+    def _ipython_display_(self):
+        pass
+
+
+# Notebook display: the answer, its plots and tables only. show_steps() prints every agent
+# step and tool call under the prompt as before; the full record of every run is saved
+# in outputs/runs either way.
+SHOW_STEPS = False
+
+
+def show_steps(on=True):
+    """Show (True) or hide (False) the agent's steps and tool calls under each prompt."""
+    global SHOW_STEPS
+    SHOW_STEPS = bool(on)
+    print("Agent steps and tool calls will be " + ("shown." if SHOW_STEPS else "hidden."))
+
+
+_ACCENT = "#6366f1"
+
+
+def _section(title):
+    """A small heading that groups one part of the output (Answer, Figures, Tables)."""
+    display(HTML(f'<div style="margin:14px 0 6px;font-weight:600;font-size:13px;color:{_ACCENT};'
+                 f'border-bottom:1px solid rgba(99,102,241,.35);padding-bottom:2px">{title}</div>'))
+
+
+def _prompt_card(label, text):
+    """The prompt (or reply) at the top of its output, so every answer says what it answers."""
+    display(HTML(f'<div style="border-left:4px solid {_ACCENT};background:rgba(99,102,241,.08);'
+                 f'padding:8px 12px;border-radius:6px;margin:2px 0 6px">'
+                 f'<div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;'
+                 f'color:{_ACCENT};font-weight:600">{_html.escape(label)}</div>'
+                 f'<div style="white-space:pre-wrap">{_html.escape(str(text))}</div></div>'))
+
+
+def _status(text):
+    return HTML(f'<div style="color:#888;font-size:12px;margin:2px 0">{_html.escape(text)}</div>')
+
+
+@contextlib.contextmanager
+def _libraries_quiet():
+    """Library messages that bypass stdout and stderr: logging handlers made before the run
+    (JAX's CPU fallback, Hugging Face's download notes) and progress bars drawn as widgets
+    (the knowledge-base model's "Loading weights"). Errors still show."""
+    import logging
+    before = logging.root.manager.disable
+    env_before = {k: os.environ.get(k) for k in ("TQDM_DISABLE", "HF_HUB_DISABLE_PROGRESS_BARS")}
+    logging.disable(logging.WARNING)
+    os.environ["TQDM_DISABLE"] = "1"
+    os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+    hf_bars = None
+    try:
+        from huggingface_hub.utils import (are_progress_bars_disabled,
+                                           disable_progress_bars, enable_progress_bars)
+        hf_bars = not are_progress_bars_disabled()
+        disable_progress_bars()
+    except Exception:
+        pass
+    tf_bars = None
+    try:
+        from transformers.utils import logging as tf_logging
+        tf_bars = tf_logging.is_progress_bar_enabled()
+        tf_logging.disable_progress_bar()
+    except Exception:
+        pass
+    try:
+        yield
+    finally:
+        logging.disable(before)
+        if tf_bars:
+            try:
+                tf_logging.enable_progress_bar()
+            except Exception:
+                pass
+        for k, v in env_before.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        if hf_bars:
+            try:
+                enable_progress_bars()
+            except Exception:
+                pass
+
+
+@contextlib.contextmanager
+def steps_hidden():
+    """Hold back what a run prints (step log, library warnings, progress bars) unless
+    show_steps() is on. The agent itself is unchanged. If the run fails, its last lines
+    are shown with the error."""
+    if SHOW_STEPS:
+        yield
+        return
+    buf = io.StringIO()
+    t0 = time.time()
+    line = display(_status("Working on it... (steps hidden; show_steps() shows them)"),
+                   display_id=True)
+    try:
+        with warnings.catch_warnings(), contextlib.redirect_stdout(buf), \
+                contextlib.redirect_stderr(buf), _libraries_quiet():
+            warnings.simplefilter("ignore")
+            yield
+    except BaseException:
+        tail = buf.getvalue().strip().splitlines()[-40:]
+        if tail:
+            print("Last lines before the error:\n" + "\n".join(tail))
+        raise
+    done = f"Done in {time.time() - t0:.0f} s. Full record of every step: outputs/runs/"
+    if line is not None:
+        line.update(_status(done))
+    else:
+        display(_status(done))
+
+
+def _invoke(agent, query, history, verbose, approval="ask"):
     if agent == "unified":
         global LAST_RUN
         from dynalyst.agents.unified_agent import run as agent_run
-        # a person is working in the notebook: the run may pause and ask before AUTO
-        LAST_RUN = agent_run(query, conversation_history=history, verbose=verbose,
-                             approval="ask")
+        # approval="ask": a person is working in the notebook, so the run may pause and
+        # ask before AUTO; "auto" sends the prompt as the evaluation scripts did
+        with steps_hidden():
+            LAST_RUN = agent_run(query, conversation_history=history, verbose=verbose,
+                                 approval=approval)
+        _section("Answer")
         show_answer(LAST_RUN.final_answer)
         return LAST_RUN.final_answer
     elif agent == "research":
         from dynalyst.agents.research_agent import ask as agent_ask
     else:
         raise ValueError(f"agent must be one of {AGENTS}, got {agent!r}")
-    answer = agent_ask(query, conversation_history=history, verbose=verbose)
+    with steps_hidden():
+        answer = agent_ask(query, conversation_history=history, verbose=verbose)
+    _section("Answer")
     show_answer(answer)
     return answer
 
 
-def ask(query, show_csv=True, show_xlsx=True, agent="unified", history=None, verbose=True):
+_TABLE_ROWS = 15
+
+
+def _show_table(df, path):
+    """A table with its file name and size; long tables show their first rows only."""
+    try:
+        where = os.path.relpath(path, os.getcwd()).replace(os.sep, "/")
+    except ValueError:
+        where = Path(path).as_posix()
+    shown = f"first {_TABLE_ROWS} of {len(df)} rows" if len(df) > _TABLE_ROWS else f"{len(df)} rows"
+    display(HTML(f'<div style="font-size:12px;margin:8px 0 2px"><b>{_html.escape(Path(path).name)}</b>'
+                 f' <span style="color:#888">({shown}; full file: {_html.escape(where)})</span></div>'))
+    display(df.head(_TABLE_ROWS))
+
+
+def ask(query, show_csv=True, show_xlsx=True, agent="unified", history=None, verbose=True,
+        approval="ask", label="Prompt"):
     """Send a natural-language query to an agent and display inline
     whatever plot(s)/CSV(s)/Excel file(s) actually got written during this
     call, PLUS any interactive Plotly figure(s) pushed to plot_registry
@@ -144,8 +289,9 @@ def ask(query, show_csv=True, show_xlsx=True, agent="unified", history=None, ver
 
     # files new or rewritten during this call: compared with a snapshot taken before
     # it, not with the clock (a mounted disk's clock, or a coarse timestamp, can differ)
+    _prompt_card(label, query)
     before = _snapshot()
-    result = _invoke(agent, query, history, verbose)
+    result = _invoke(agent, query, history, verbose, approval)
     after = _snapshot()
     changed = [f for f, sig in after.items() if before.get(f) != sig]
 
@@ -153,29 +299,25 @@ def ask(query, show_csv=True, show_xlsx=True, agent="unified", history=None, ver
         return sorted((f for f in changed if f.lower().endswith(f'.{ext}')),
                       key=lambda f: after[f][0])
 
-    for png in _new_files('png'):
-        if _same_file(png) not in _SHOWN:
+    # what the answer did not already show, grouped: figures, then tables
+    pngs = [png for png in _new_files('png') if _same_file(png) not in _SHOWN]
+    # Interactive Plotly figures (categorized or combined) never get written to disk --
+    # pop_all() clears the registry so a figure from THIS call never bleeds into the next
+    figs = plot_registry.pop_all()
+    if pngs or figs:
+        _section("Figures")
+        for png in pngs:
             show_plot(png)
+        for fig in figs:
+            show_figure(fig)
 
-    if show_csv:
-        for csv_path in _new_files('csv'):
-            df = pd.read_csv(csv_path)
-            print(f"\nSummary ({len(df)} samples) - {os.path.basename(csv_path)}:")
-            display(df)
+    tables = (_new_files('csv') if show_csv else []) + (_new_files('xlsx') if show_xlsx else [])
+    if tables:
+        _section("Tables")
+        for path in tables:
+            # categorize_lhs.py writes one .xlsx per bifurcation category; read_excel needs
+            # openpyxl, same as writing them did
+            df = pd.read_csv(path) if path.lower().endswith('.csv') else pd.read_excel(path)
+            _show_table(df, path)
 
-    if show_xlsx:
-        # categorize_lhs.py writes one .xlsx per bifurcation category (e.g.
-        # bistable.xlsx, ultrasensitive.xlsx) -- read_excel needs openpyxl
-        # installed (pip install openpyxl), same as writing them did.
-        for xlsx_path in _new_files('xlsx'):
-            df = pd.read_excel(xlsx_path)
-            print(f"\n{os.path.basename(xlsx_path)} ({len(df)} samples):")
-            display(df)
-
-    # Interactive Plotly figures (categorized or combined) never get
-    # written to disk -- pop_all() clears the registry so a figure from
-    # THIS call never bleeds into the next ask() call's output.
-    for fig in plot_registry.pop_all():
-        show_figure(fig)
-
-    return result
+    return Answer(result) if isinstance(result, str) else result

@@ -108,7 +108,13 @@ def compiler_tag(fc: str | None = None) -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     major = version.split(".")[0] if version else "unknown"
-    return f"{Path(fc).stem.split('-')[0]}{major}"
+    # the compiler's family, not its file name: conda names gfortran after its target
+    # (arm64-apple-darwin20.0.0-gfortran, x86_64-conda-linux-gnu-gfortran), and the
+    # same compiler found as plain gfortran must give the same tag
+    name = Path(fc).name.lower()
+    family = next((f for f in ("gfortran", "flang", "ifx", "ifort") if f in name),
+                  Path(fc).stem.split('-')[0])
+    return f"{family}{major}"
 
 
 def this_host() -> str:
@@ -153,6 +159,28 @@ def object_platform(path) -> tuple[str | None, str | None, str]:
     return None, None, "an unknown format"
 
 
+def _same_compiler_build(root) -> Path | None:
+    """A build of this machine whose folder was named before compiler_tag() read the
+    compiler's family (conda's arm64-apple-darwin20.0.0-gfortran gave 'arm6415' where
+    plain gfortran gives 'gfortran15'): used when its recorded compiler is the same GNU
+    Fortran major version as the one found now."""
+    import json
+    import re
+    m = re.fullmatch(r"([a-z]+)(\d+)", compiler_tag() or "")
+    if not m or m.group(1) != "gfortran":
+        return None
+    for p in sorted((Path(root) / "lib").glob(f"{platform_tag()}-*{m.group(2)}")):
+        try:
+            info = json.loads((p / BUILD_STAMP).read_text())
+        except (OSError, ValueError):
+            continue
+        if (info.get("host") == this_host() and "GNU Fortran" in (info.get("compiler") or "")
+                and re.search(rf"\b{m.group(2)}\.\d+", info.get("compiler") or "")
+                and any(p.glob("*.o"))):
+            return p
+    return None
+
+
 def find_lib_dir(root=None) -> Path:
     """The folder of AUTO objects usable on this machine; RuntimeError (with what to
     do) when there is none."""
@@ -172,6 +200,9 @@ def find_lib_dir(root=None) -> Path:
                 f"`{BUILD_CMD} --force` on this machine (or set DYNALYST_AUTO_SHARED_BUILD=1 "
                 f"for machines that share one toolchain)")
         return own
+    same = _same_compiler_build(root)
+    if same is not None:
+        return same
     other = sorted(p.name for p in (root / "lib").glob(f"{platform_tag()}*")
                    if (p / BUILD_STAMP).exists())
     if other:
