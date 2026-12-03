@@ -102,7 +102,8 @@ TOOLS (when to call each)
 - A diagram that finds a Hopf point also continues the limit cycles born there, in the same
   run (period, amplitude, stability).
 - A diagram given no range sweeps the parameter's value x10^-3 .. x10^3 on a log axis; a range
-  the user gives is passed on exactly. When its result has log_scale, every parameter value in
+  the user gives is passed on exactly. A range given only by its start ("from 0") is passed as
+  that start alone: the tool chooses the end, so I do not ask for one. When its result has log_scale, every parameter value in
   the answer is written actual and log10: "HB at k = 1.642 (log10_k = 0.2155)".
 - A path the user gives to a model file is passed on whole, never shortened to its file name.
 
@@ -212,6 +213,27 @@ PLAN_TOOL = StructuredTool.from_function(
         "reason": {"type": "string"}}, "required": ["steps"]})
 
 
+def _string_enums(tool):
+    """A copy of a tool whose JSON schema has integer enums given as string enums."""
+    import copy
+    schema = getattr(tool, "args_schema", None)
+    if not isinstance(schema, dict) or '"enum"' not in json.dumps(schema):
+        return tool
+
+    def fix(node):
+        if isinstance(node, dict):
+            if node.get("type") == "integer" and "enum" in node:
+                node["type"], node["enum"] = "string", [str(v) for v in node["enum"]]
+            for v in node.values():
+                fix(v)
+        elif isinstance(node, list):
+            for v in node:
+                fix(v)
+    schema = copy.deepcopy(schema)
+    fix(schema)
+    return tool.model_copy(update={"args_schema": schema})
+
+
 @dataclass
 class RunRecord:
     query: str
@@ -272,17 +294,57 @@ def _error_of(output) -> str | None:
     return str(d["error"]) if isinstance(d, dict) and d.get("error") else None
 
 
+def _rate_limited(e, status) -> bool:
+    """A provider's "too many requests" (HTTP 429, or a RateLimitError by name)."""
+    return status == 429 or "ratelimit" in type(e).__name__.lower() or "429" in str(e)[:200]
+
+
 def _invoke(llm, messages):
-    """A model call. A provider's server error (5xx) gets two more tries; anything else is raised."""
-    for wait in (20, 60, 0):
+    """A model call. A provider's server error (5xx) gets two more tries. A rate limit (429,
+    common on a shared free key) waits and retries: 60, 120, 180 and 240 s by default
+    (config.RATE_LIMIT_WAITS), instead of failing the cell. Anything else is raised."""
+    server_waits = [20, 60]
+    rate_waits = list(config.RATE_LIMIT_WAITS)
+    while True:
         try:
             return llm.invoke(messages)
         except Exception as e:
             status = getattr(e, "status_code", None) or getattr(getattr(e, "response", None),
                                                                 "status_code", None)
-            if not wait or not (isinstance(status, int) and 500 <= status < 600):
-                raise
-            time.sleep(wait)
+            if _rate_limited(e, status) and rate_waits:
+                wait = rate_waits.pop(0)
+                print(f"(the model service is rate-limiting this key: waiting {wait} s, then "
+                      "trying again)", flush=True)
+                time.sleep(wait)
+                continue
+            if isinstance(status, int) and 500 <= status < 600 and server_waits:
+                time.sleep(server_waits.pop(0))
+                continue
+            raise
+
+
+def _found_so_far(rec) -> list:
+    """One line per finished analysis of this request (its tool, and the special points a
+    diagram found), for the question asked at a limit: the user sees what is already known."""
+    lines = []
+    for st in rec.steps:
+        if st.get("status") not in ("ok", "sent_back", "unresolved") or not st.get("tool"):
+            continue
+        try:
+            d = json.loads(st.get("output") or "{}")
+        except (TypeError, ValueError):
+            d = {}
+        line = st["tool"]
+        if isinstance(d, dict):
+            par = d.get("swept_parameter")
+            pts = [f"{p.get('type')} {float(p[par]):.6g}" for p in (d.get("bifurcation_points") or [])
+                   if par and par in p][:6]
+            fixed = {k: v for k, v in ((st.get("arguments") or {}).get("fixed_params") or {}).items()}
+            if par:
+                line += f" in {par}" + (f" at {fixed}" if fixed else "") + (
+                    f": {', '.join(pts)}" if pts else ": no special point")
+        lines.append(line)
+    return lines[-8:]
 
 
 USER_SIZED_TOOLS = ("stochastic_simulation", "compare_simulations")
@@ -324,14 +386,20 @@ def _labelled_values(user_text: str) -> tuple[dict, set]:
 
 
 def _user_values_only(args: dict, user_text: str) -> dict:
-    """omega and t_end are the user's: a value their words do not give is dropped, so the
-    tool's defaults (omega 1, t_end 100) apply. A value counts when the words name it for that
-    setting ("omega 5", "t = 400", "for 500 s"), or when it appears in the words without being
-    assigned to something else: "MKP3 = 100" does not let t_end = 100 through."""
+    """omega is the user's: a value their words do not give is dropped, so the tool's default
+    (omega 1) applies. A value counts when the words name it for that setting ("omega 5"), or
+    when it appears in the words without being assigned to something else: "MKP3 = 100" does
+    not let omega = 100 through. t_end is no longer the user's alone: the model may choose one
+    long enough for the run to settle (the tools' t_end rule); only a non-number is dropped."""
     said = _numbers(user_text)
     labelled, other = _labelled_values(user_text)
     out = dict(args)
-    for key in ("omega", "t_end"):
+    try:
+        if out.get("t_end") is not None and not float(out["t_end"]) > 0:
+            out.pop("t_end")
+    except (TypeError, ValueError):
+        out.pop("t_end")
+    for key in ("omega",):
         v = out.get(key)
         if v is None:
             continue
@@ -446,6 +514,14 @@ class Agent:
                     self._llms[role] = get_chat_model(role, self._model_override,
                                                       on_usage=self._add_usage)
             return self._llms[role]
+
+    def _bind(self, role, tools):
+        """The role's model with the tools bound. Google's API takes only string enums, so for
+        Gemini an integer enum is sent as strings (the tool converts the value back); every
+        other model gets the tools unchanged."""
+        if model_spec(role, self._model_override).startswith("google_genai:"):
+            tools = [_string_enums(t) for t in tools]
+        return self._llm(role).bind_tools(tools)
 
     def _add_usage(self, role, usage):
         cached = (usage.get("input_token_details") or {}).get("cache_read") or 0
@@ -706,7 +782,7 @@ class Agent:
         delegates = {t.name: t.summary for t in TEAMS.values()}
         tools = ([_delegate_tool(n, s) for n, s in delegates.items()]
                  + registry.get(registry.UTILITY) + [PLAN_TOOL])
-        llm = self._llm("orchestrator").bind_tools(tools)
+        llm = self._bind("orchestrator", tools)
         listing = "\n".join(f"- {n}: {s}" for n, s in delegates.items())
         facts = self.state.as_text()
         system = (ORCHESTRATOR_PROMPT.format(delegates=listing)
@@ -827,8 +903,7 @@ class Agent:
     def _team(self, team, task, rec, guard) -> str:
         spec = TEAMS[team]
         self._log(f"  TEAM -> {team}: {task[:200]}")
-        llm = self._llm("team").bind_tools(
-            [_delegate_tool(m, SUBAGENTS[m].summary) for m in spec.members])
+        llm = self._bind("team", [_delegate_tool(m, SUBAGENTS[m].summary) for m in spec.members])
         messages = [SystemMessage(spec.prompt), HumanMessage(f"Task: {task}")]
         trace = {"team": team, "task": task, "delegations": [], "summary": None,
                  "model_calls": 0, "started": time.time()}
@@ -864,8 +939,8 @@ class Agent:
         with self._lock:
             delegation = next(self._delegation_ids)
         self._log(f"  DELEGATE -> {sub}: {task[:200]}")
-        llm = self._llm("subagent").bind_tools(registry.get(registry.CONTEXT)
-                                               + registry.get(spec.objective_tools))
+        llm = self._bind("subagent", registry.get(registry.CONTEXT)
+                         + registry.get(spec.objective_tools))
         messages = [SystemMessage(spec.prompt),
                     HumanMessage(f"Task: {task}" + lessons.for_tools(spec.objective_tools))]
         mine, analyses = [], 0       # this delegation's tool calls; analyses that ran
@@ -913,7 +988,7 @@ class Agent:
         is final. Scripts and evaluations are not asked."""
         if self.approval != "ask" or self._budget_asked:
             return
-        raise approval.AwaitApproval(approval.budget_message(what, limit), {
+        raise approval.AwaitApproval(approval.budget_message(what, limit, _found_so_far(rec)), {
             "kind": "budget_wait", "query": rec.query, "created": time.time(),
             "steps": self._kept_steps(rec), "call": {"task": task}})
 
@@ -1144,6 +1219,12 @@ class Agent:
             self.state.set(candidates={"model": model, "list": res["candidates"][:6]})
         step.update(status="awaiting_approval")
         picked = args.get("param_name") or args.get("bif_param")
+        if picked:
+            # "yes" runs candidate 1, so the agent's own pick IS candidate 1: before this, the
+            # screen's top candidate ran on "yes" while the message named the agent's pick
+            res = approval.pick_first(res, str(picked), args)
+            with self._lock:
+                self.state.set(candidates={"model": model, "list": res["candidates"][:6]})
         raise approval.AwaitApproval(approval.message(model, tool, res, picked), {
             "query": rec.query, "tool": tool, "model": model, "arguments": args,
             "created": time.time(), "candidates": res["candidates"][:6],
@@ -1218,8 +1299,13 @@ class Agent:
                                   for s in rec.steps if s.get("output"))
             problems = []
             if bad:
-                problems.append(f"These values appear in no tool result: {bad}. Use the values "
-                                "the results give, or remove them.")
+                problems.append(
+                    f"These values appear in no tool result: {bad}. Where a tool result gives the "
+                    "value, use that value. Where the value was worked out by hand from the "
+                    "equations (no tool computed it), keep it and write '(worked out by hand, not "
+                    "computed by a tool)' after it. Never delete a number from inside a sentence "
+                    "and never leave '=' or '(, )' without its value; remove a value only together "
+                    "with the whole claim it supports.")
             if bad_ids:
                 problems.append("These identifiers are not supported by this request's results: "
                                 + "; ".join(f"{b['id']} ({b['reason']})" for b in bad_ids)
@@ -1272,7 +1358,10 @@ class Agent:
                        "failed, so its absence is not shown._")
         still = unsupported_values(answer, evidence)
         if still:
-            answer += ("\n\n_Note: these values could not be traced to a tool result: "
+            # they stay in the answer (a correct value worked out by hand must not be cut out of
+            # its sentence); the note says plainly that no tool computed them
+            answer += ("\n\n_Note: no tool computed these values; they are kept as written "
+                       "(worked out by hand or from the question), so check them: "
                        + ", ".join(still) + "._")
         rec.final_answer = answer
         rec.final_check.update(unsupported_after_rewrite=still,
@@ -1294,7 +1383,7 @@ class Agent:
         issues = None
         for attempt in (1, 2):     # a reply that is not JSON gets one more try
             try:
-                text = _text(llm.invoke([SystemMessage(ANSWER_REVIEW_PROMPT), HumanMessage(
+                text = _text(_invoke(llm, [SystemMessage(ANSWER_REVIEW_PROMPT), HumanMessage(
                     f"Question: {query}\n\nTool results:\n{results}\n\nAnswer:\n{rec.final_answer}")]))
                 self._count(rec, "reviewer")
                 issues = json.loads(text.strip().removeprefix("```json").removeprefix("```")

@@ -188,28 +188,174 @@ def steps_hidden():
     """Hold back what a run prints (step log, library warnings, progress bars) unless
     show_steps() is on. The agent itself is unchanged. If the run fails, its last lines
     are shown with the error."""
+    global LAST_LOG, LAST_WARNINGS
     if SHOW_STEPS:
+        LAST_LOG, LAST_WARNINGS = "", []
         yield
         return
     buf = io.StringIO()
     t0 = time.time()
     line = display(_status("Working on it... (steps hidden; show_steps() shows them)"),
                    display_id=True)
+    caught = []
     try:
-        with warnings.catch_warnings(), contextlib.redirect_stdout(buf), \
+        with warnings.catch_warnings(record=True) as caught, contextlib.redirect_stdout(buf), \
                 contextlib.redirect_stderr(buf), _libraries_quiet():
-            warnings.simplefilter("ignore")
+            warnings.simplefilter("always")
             yield
     except BaseException:
         tail = buf.getvalue().strip().splitlines()[-40:]
         if tail:
             print("Last lines before the error:\n" + "\n".join(tail))
         raise
+    finally:
+        LAST_LOG = buf.getvalue()
+        LAST_WARNINGS = _group_warnings(caught or [])
     done = f"Done in {time.time() - t0:.0f} s. Full record of every step: outputs/runs/"
     if line is not None:
         line.update(_status(done))
     else:
         display(_status(done))
+
+
+LAST_LOG = ""          # what the last run printed (steps, tool calls), shown folded
+LAST_WARNINGS = []     # the last run's Python warnings, grouped
+
+# warnings that can change a number, and what each means; anything else is routine
+_WARNINGS_THAT_MATTER = [
+    (r"not making good progress|did not converge|failed to converge|maximum number of",
+     "a root finder or continuation step stopped early: a steady state or point may be missing"),
+    (r"excess work|integration|ODEintWarning|step size",
+     "the ODE integrator struggled: a simulation may be cut short"),
+    (r"ill-conditioned|singular matrix|LinAlgWarning",
+     "a nearly singular matrix: expected exactly at a fold or branch point, elsewhere lower precision"),
+]
+
+
+def _group_warnings(caught):
+    """[{kind, message, count, matters, meaning}] from recorded warnings, one row per kind
+    and first line of message. The 0/0 at a start with a species at exactly 0 (in code
+    sympy generated) is routine: that start is skipped."""
+    groups = {}
+    for w in caught:
+        msg = str(w.message).strip().splitlines()[0][:160] if str(w.message).strip() else ""
+        cat = getattr(w.category, "__name__", "Warning")
+        key = (cat, msg)
+        g = groups.setdefault(key, {"kind": cat, "message": msg, "count": 0,
+                                    "matters": False, "meaning": "routine (does not affect the results)"})
+        g["count"] += 1
+        if cat in ("DeprecationWarning", "FutureWarning", "PendingDeprecationWarning", "UserWarning"):
+            continue
+        generated = "lambdifygenerated" in str(getattr(w, "filename", "")) or \
+            str(getattr(w, "filename", "")) in ("<string>", "")
+        if cat == "RuntimeWarning" and generated:
+            g["meaning"] = "routine: a starting guess with a species at 0 gave 0/0 and was skipped"
+            continue
+        for pat, meaning in _WARNINGS_THAT_MATTER:
+            if re.search(pat, msg, re.I):
+                g["matters"], g["meaning"] = True, meaning
+                break
+        else:
+            if cat == "RuntimeWarning" and re.search(r"invalid value|divide by zero|overflow", msg):
+                g["matters"], g["meaning"] = True, ("a NaN or infinity inside a calculation: a value "
+                                                    "at that state may be wrong or missing")
+    return sorted(groups.values(), key=lambda g: (not g["matters"], -g["count"]))
+
+
+def _show_warnings():
+    """One line for the run's warnings; the ones that can change a number in an amber box;
+    all of them in a folded table."""
+    ws = LAST_WARNINGS
+    if not ws:
+        return
+    n = sum(g["count"] for g in ws)
+    bad = [g for g in ws if g["matters"]]
+    line = (f"{n} warning{'s' if n != 1 else ''} of {len(ws)} kind{'s' if len(ws) != 1 else ''} "
+            "while this ran; " + (f"{len(bad)} kind(s) can affect a number (below)." if bad else
+                                  "none of them affects the results."))
+    rows = "".join(f"<tr><td>{g['count']}</td><td>{_html.escape(g['kind'])}</td>"
+                   f"<td>{_html.escape(g['message'])}</td><td>{_html.escape(g['meaning'])}</td></tr>"
+                   for g in ws)
+    display(HTML(f'<div style="color:#666;font-size:12px;margin:6px 0 2px">{_html.escape(line)}</div>'))
+    for g in bad:
+        display(HTML('<div style="border-left:4px solid #f59e0b;background:rgba(245,158,11,.10);'
+                     'padding:6px 10px;border-radius:6px;margin:4px 0;font-size:12px">'
+                     f'<b>{_html.escape(g["message"])}</b> ({g["count"]}x): {_html.escape(g["meaning"])}'
+                     '</div>'))
+    display(HTML('<details style="font-size:12px;margin:2px 0"><summary>All warnings</summary>'
+                 '<table><tr><th>n</th><th>kind</th><th>message</th><th>does it matter?</th></tr>'
+                 f'{rows}</table></details>'))
+
+
+_CHECK_WORD = {True: "re-checked", False: "re-check FAILED", None: "not re-checked"}
+
+
+def key_results(run) -> list:
+    """[{result, value, check}] from a run's tool results: the special points each diagram found
+    and the reviewer's re-check of each (a fold solved from the fold equations; a branch or Hopf
+    point from its eigenvalues), and the coexistence windows. "loose test only" marks a Hopf
+    check, which tests eigenvalues and does not solve for the point."""
+    import json as _json
+    rows = []
+    for st in getattr(run, "steps", None) or []:
+        try:
+            data = _json.loads(st.get("output") or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        checks = {}
+        for c in ((st.get("reviewer") or {}).get("checks") or []):
+            if str(c.get("check", "")).startswith("verify_"):
+                m = re.search(r"=\s*([-+0-9.eE]+)", c.get("detail") or "")
+                if m:
+                    checks[(c["check"][7:], round(float(m.group(1)), 3))] = c
+        param = data.get("swept_parameter")
+        for pt in data.get("bifurcation_points") or []:
+            if not param or param not in pt:
+                continue
+            v = float(pt[param])
+            c = checks.get((pt.get("type"), round(float(f"{v:.6g}"), 3)))
+            word = _CHECK_WORD[None] if c is None else _CHECK_WORD[bool(c.get("passed"))]
+            if c is not None and c.get("passed") and pt.get("type") == "HB":
+                word = "loose test only"
+            name = {"LP": "fold (LP)", "BP": "branch point (BP)", "HB": "Hopf point (HB)"}.get(
+                pt.get("type"), pt.get("type"))
+            rows.append({"result": f"{name} in {param}", "value": f"{v:.6g}", "check": word})
+        for w in data.get("coexisting_stable_states") or []:
+            # a log10 run's window: from/to are log10 values, <param>_from/_to the actual ones
+            lo, hi = w.get(f"{param}_from", w["from"]), w.get(f"{param}_to", w["to"])
+            rows.append({"result": f"{w.get('stable_states', 2)} stable states coexist ({param})",
+                         "value": f"{lo:.6g} to {hi:.6g}",
+                         "check": "from the branches, states solved"})
+    seen, out = set(), []
+    for r in rows:
+        k = (r["result"], r["value"])
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out
+
+
+def _show_key_results(run):
+    rows = key_results(run)
+    if not rows:
+        return
+    _section("Key results")
+    body = "".join(f"<tr><td style='text-align:left'>{_html.escape(r['result'])}</td>"
+                   f"<td style='text-align:left'>{_html.escape(r['value'])}</td>"
+                   f"<td style='text-align:left'>{_html.escape(r['check'])}</td></tr>" for r in rows[:20])
+    display(HTML("<table><tr><th style='text-align:left'>result</th><th style='text-align:left'>"
+                 "value</th><th style='text-align:left'>reviewer</th></tr>" + body + "</table>"))
+
+
+def _show_details():
+    """The run's step log, folded: nothing is hidden, only collapsed."""
+    if SHOW_STEPS or not LAST_LOG.strip():
+        return
+    display(HTML('<details style="font-size:12px;margin:6px 0"><summary>Show details (every '
+                 'step and tool call)</summary><pre style="white-space:pre-wrap;max-height:480px;'
+                 f'overflow:auto">{_html.escape(LAST_LOG[-200000:])}</pre></details>'))
 
 
 def _invoke(agent, query, history, verbose, approval="ask"):
@@ -223,6 +369,12 @@ def _invoke(agent, query, history, verbose, approval="ask"):
                                  approval=approval)
         _section("Answer")
         show_answer(LAST_RUN.final_answer)
+        if getattr(LAST_RUN, "awaiting_approval", False):
+            display(HTML('<div style="border-left:4px solid #6366f1;padding:6px 10px;margin:6px 0;'
+                         'font-size:13px">Dynalyst is waiting for your answer: run '
+                         '<code>reply("yes")</code> (or another reply) in the next cell to '
+                         'continue.</div>'))
+        _show_key_results(LAST_RUN)
         return LAST_RUN.final_answer
     elif agent == "research":
         from dynalyst.agents.research_agent import ask as agent_ask
@@ -250,6 +402,71 @@ def _show_table(df, path):
     display(df.head(_TABLE_ROWS))
 
 
+HISTORY = []           # this conversation's turns, passed to the agent (as the CLI does)
+_HISTORY_TURNS = 20
+
+
+def new_chat():
+    """A fresh session: cached agents, the conversation history, AND the session's facts
+    (outputs/session_state.json) are cleared, as the chat window's Clear button does. Before,
+    the notebooks' new_chat() kept the facts, and a prompt could be answered from the
+    previous prompt's results."""
+    from dynalyst.agents.unified_agent import reset_agents
+    from dynalyst.orchestration.state import SessionState
+    reset_agents()
+    HISTORY.clear()
+    try:
+        SessionState().clear()
+    except Exception:
+        pass
+    _SHOWN.clear()
+
+
+def ask_auto(query):
+    """The prompt as the evaluation scripts sent it: no pause before AUTO-07p."""
+    return ask(query, approval="auto")
+
+
+_REPLY_KINDS = {"candidates": "parameter", "cycles": "cycles", "widen": "widen",
+                "budget_wait": "limit", "crnt_wait": "crnt", "stochastic_wait": "wait"}
+
+
+def _open_question():
+    """The kind of question Dynalyst is waiting on ('parameter', 'cycles', 'widen', 'limit',
+    'crnt', 'wait'), or None."""
+    from dynalyst.agents import unified_agent
+    for a in unified_agent._AGENTS.values():
+        p = a.state["pending_approval"]
+        if p:
+            return "parameter" if p.get("candidates") else _REPLY_KINDS.get(p.get("kind"), p.get("kind"))
+    return None
+
+
+def reply(text=None, **answers):
+    """Answer the question Dynalyst asked, if it asked one; otherwise nothing is sent.
+    reply("yes") answers whatever was asked. With keywords, one cell can hold the answer to
+    each kind of question and sends only the one that was asked:
+        reply(parameter="yes", cycles="no")
+    kinds: parameter (which continuation parameter), cycles (follow limit cycles?), widen (a
+    wider range?), limit (go past the analysis limit?), crnt, wait (a long run)."""
+    kind = _open_question()
+    if kind is None:
+        print("No open question from Dynalyst in this run: nothing sent.")
+        return None
+    if not answers:
+        return ask(str("yes" if text is None else text), label=f"Your reply ({kind})")
+    # each answer is used once, in the order Dynalyst asks (a parameter question, then after
+    # that run a question about limit cycles, say)
+    left, result = dict(answers), None
+    while kind is not None and kind in left:
+        result = ask(str(left.pop(kind)), label=f"Your reply ({kind})")
+        kind = _open_question()
+    if kind is not None and result is None:
+        print(f"Dynalyst asked about '{kind}', which this cell has no answer for "
+              f"(it answers: {', '.join(answers)}). Nothing sent; reply('...') answers it.")
+    return result
+
+
 def ask(query, show_csv=True, show_xlsx=True, agent="unified", history=None, verbose=True,
         approval="ask", label="Prompt"):
     """Send a natural-language query to an agent and display inline
@@ -263,7 +480,9 @@ def ask(query, show_csv=True, show_xlsx=True, agent="unified", history=None, ver
     agent: "unified" (default) -- the agent: orchestrator, teams,
     sub-agents, execution guard and final check over every capability. The
     older single-purpose agent stays available as "research" (RAG + analysis
-    tools). history is passed to the agent as conversation_history.
+    tools). history is passed to the agent as conversation_history; by default the
+    conversation so far (new_chat() starts a new one), so a follow-up question sees the
+    earlier answers.
     Returns the answer text.
     A person is working here, so the unified agent may pause before an AUTO-07p
     run with no named parameter and ask which candidate to run.
@@ -291,9 +510,17 @@ def ask(query, show_csv=True, show_xlsx=True, agent="unified", history=None, ver
     # it, not with the clock (a mounted disk's clock, or a coarse timestamp, can differ)
     _prompt_card(label, query)
     before = _snapshot()
-    result = _invoke(agent, query, history, verbose, approval)
+    use_history = HISTORY[-_HISTORY_TURNS:] if history is None else history
+    result = _invoke(agent, query, list(use_history), verbose, approval)
     after = _snapshot()
     changed = [f for f, sig in after.items() if before.get(f) != sig]
+    if history is None and isinstance(result, str):
+        HISTORY.extend([{"role": "user", "content": query}, {"role": "assistant", "content": result}])
+    # only the files THIS run's results name: a file another tool rewrote during the call (a
+    # hash-named plot of an earlier question) is not this answer's
+    named = _named_in_run(agent)
+    if named is not None:
+        changed = [f for f in changed if _named(f, named, roots)]
 
     def _new_files(ext):
         return sorted((f for f in changed if f.lower().endswith(f'.{ext}')),
@@ -320,4 +547,34 @@ def ask(query, show_csv=True, show_xlsx=True, agent="unified", history=None, ver
             df = pd.read_csv(path) if path.lower().endswith('.csv') else pd.read_excel(path)
             _show_table(df, path)
 
+    _show_warnings()
+    _show_details()
     return Answer(result) if isinstance(result, str) else result
+
+
+def _named_in_run(agent):
+    """The text of the last run's tool results and answer (where its files are named), or
+    None when there is no run record to go by."""
+    if agent != "unified" or LAST_RUN is None:
+        return None
+    parts = [LAST_RUN.final_answer or ""]
+    for st in LAST_RUN.steps or []:
+        parts.append(str(st.get("output") or ""))
+    return "\n".join(parts).replace("\\", "/")
+
+
+# folders that hold one subfolder per run (jacobian_network/<model>_<time>/network_state1.png)
+_PER_RUN_PARENTS = {"jacobian_network", "stochastic"}
+
+
+def _named(path, text, roots=()) -> bool:
+    """A file the text names. A file straight in an output folder has a name of its own (model and
+    hash) and counts by that name. A file inside a run's folder has a name every run shares
+    (network_state1.png, sample_000/...) and counts only when that run's folder is named:
+    another kernel's run writing the same file name at the same time is not this answer's."""
+    p = os.path.abspath(path)
+    root = next((r for r in map(os.path.abspath, roots) if p.startswith(r + os.sep)), None)
+    if root is None:
+        return Path(p).name in text
+    folders = [f for f in Path(p).relative_to(root).parts[:-1] if f not in _PER_RUN_PARENTS]
+    return (folders[0] if folders else Path(p).name) in text

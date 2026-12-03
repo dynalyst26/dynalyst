@@ -1359,17 +1359,25 @@ def _run_simulations(model_name_or_path: str | None = None, species: list | None
 
     label = model["label"]
     d = _out_dir(_safe(label))
-    plot = d / f"{_safe(label)}_stochastic.png"
+    # one file per run's settings: every run used to overwrite <model>_stochastic.png, so an
+    # answer with three noise runs showed the last picture three times
+    import hashlib
+    _sig = json.dumps([t_end, omega, methods, n_runs, seed, parameters, initial_conditions,
+                       ssa_method, start_in_each_state], sort_keys=True, default=str)
+    _om = (omega if isinstance(omega, (int, float)) else
+           "-".join(f"{float(o):g}" for o in omega) if omega else "1")
+    _tag = f"omega{_om}_t{float(t_end):g}_{hashlib.sha1(_sig.encode()).hexdigest()[:6]}"
+    plot = d / f"{_safe(label)}_stochastic_{_tag}.png"
     _plot(results, grid, names, show, label, plot)
     dist_plot = None
     if dist_entries:
-        dist_plot = d / f"{_safe(label)}_distribution.png"
+        dist_plot = d / f"{_safe(label)}_distribution_{_tag}.png"
         dist.plot(dist_entries, grid, label, dist_plot)
     switch_plot, switch_info = None, None
     from dynalyst.analysis import stochastic_switching as swp
     for e_ in sorted((e for e in dist_entries if e.get("discrete")),
                      key=lambda e: -((e.get("modes") or {}).get("n_modes") or 0)):
-        candidate = d / f"{_safe(label)}_switching_omega{e_['omega']:g}.png"
+        candidate = d / f"{_safe(label)}_switching_omega{e_['omega']:g}_{_tag}.png"
         try:
             got = swp.plot(e_, grid, label, candidate, a_fn=e_.get("_a_fn"), V=V,
                            ssa_run=ssa_run)
@@ -1428,6 +1436,14 @@ def _run_simulations(model_name_or_path: str | None = None, species: list | None
                         "An explicit ODE comparison can add deterministic attractor evidence."),
         "warnings": warnings,
         "runtime_s": round(time.time() - t0, 2),
+        # what the CALL gave and what fell back to a default: an answer must not say the tool
+        # "ignored" a setting that was never passed to it
+        "settings_used": {
+            "omega": omega if omega is not None else "1 (default: no omega was passed)",
+            "t_end": t_end, "n_runs": n_runs, "seed": seed,
+            "note": ("These are the settings this call received. A setting the user asked for "
+                     "that is not here was not passed by the agent; the tool did not ignore it."),
+        },
     }
     if switch_info and switch_info.get("jumps"):
         _note_switching(out, switch_info)
@@ -1781,9 +1797,11 @@ TOOL_DEFINITIONS = [
          "compare_simulations for an explicit deterministic comparison."),
      "input_schema": {"type": "object", "properties": {
          **_MODEL_ARGS,
-         "t_end": {"type": "number", "description": ("End time (model time units): only when the task "
-                                                    "gives one, exactly. Left out, t_end = 100. Never "
-                                                    "choose or change it.")},
+         "t_end": {"type": "number", "description": ("End time (model time units): the task's value, "
+                                                    "exactly, if it gives one. Otherwise choose a time "
+                                                    "long enough for the deterministic run to settle (or "
+                                                    "to show several oscillation periods), and no longer "
+                                                    "than needed. Left out, t_end = 100.")},
          "omega": {"type": "array", "items": {"type": "number"},
                    "description": ("System size(s) Omega, molecules per model state unit: pass it "
                                    "only when the task names one (exactly that value), or several "

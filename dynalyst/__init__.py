@@ -31,12 +31,24 @@ def _quiet_library_logging():
         logging.getLogger(name).setLevel(logging.WARNING)
 
 
+# two harmless notices printed in red when the knowledge base loads (Mac report, item 7):
+# torch.distributed's "Redirects are currently not supported in MacOs" (Dynalyst does not use
+# torch.distributed) and the Hugging Face Hub's "You are sending unauthenticated requests"
+# (HF_TOKEN is optional). Set before either library is imported; a user's own setting wins.
+import os  # noqa: E402
+os.environ.setdefault("HF_HUB_VERBOSITY", "error")
+logging.getLogger("torch.distributed.elastic.multiprocessing.redirects").setLevel(logging.ERROR)
 _quiet_library_logging()
 
 # a 0/0 inside sympy-generated code (a Jacobian at a state with zeros) is handled where it is
 # used; its RuntimeWarning would print the whole generated expression into the answer
 import warnings  # noqa: E402
+# sympy-generated functions have no module name, so a filter by module never matched them:
+# matched by message, for code without a module (warnings reports it as "<string>")
 warnings.filterwarnings("ignore", category=RuntimeWarning, module=r"<lambdifygenerated")
+warnings.filterwarnings("ignore", category=RuntimeWarning, module=r"<string>",
+                        message=r"(invalid value|divide by zero|overflow) encountered")
+warnings.filterwarnings("ignore", message=r".*unauthenticated requests to the HF Hub")
 
 # every PNG a tool saves also gets an interactive Plotly twin (<name>.html, <name>.plotly.json);
 # DYNALYST_INTERACTIVE=0 switches it off

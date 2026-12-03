@@ -88,11 +88,15 @@ def _make_numeric_funcs(model: dict, param_values: dict):
     rhs_fn, jac_fn = _lambdify_model(model)
     param_vec = [param_values[p] for p in model["param_names"]]
 
+    # a start with a species at exactly 0 gives 0/0 in a Hill term: NaN, which the search
+    # skips. numpy's warning for it would print the whole generated Jacobian (2 KB each)
     def f(y):
-        return np.array(rhs_fn(*y, *param_vec), dtype=float)
+        with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+            return np.array(rhs_fn(*y, *param_vec), dtype=float)
 
     def jac(y):
-        return np.array(jac_fn(*y, *param_vec), dtype=float)
+        with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+            return np.array(jac_fn(*y, *param_vec), dtype=float)
 
     return f, jac
 
@@ -925,6 +929,11 @@ def find_steady_states(model_name_or_path: str | None = None,
         return json.dumps({"error": str(e)})
 
     param_values = dict(model["param_defaults"])
+    if fixed_params:
+        # a conserved total (total_M) sets its pool in the starting state, as in the
+        # bifurcation tool, instead of being rejected as an unknown parameter
+        from dynalyst.analysis.conservation_parameters import apply_total_overrides
+        model, fixed_params, _ = apply_total_overrides(model, fixed_params)
     if fixed_params:
         unknown = [k for k in fixed_params if k not in param_values]
         if unknown:

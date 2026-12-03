@@ -2,7 +2,7 @@
 
 Each notebook holds the prompts of one part of the paper as `ask("...")` cells. Run a cell and Dynalyst's answer,
 with its plots and tables, appears below it. The prompt IDs (L0–L7, A1–N2, M01, D08, J0, …) are the IDs used in
-the paper and its S1 File.
+the paper and its Supplementary Material.
 
 > [!NOTE]
 > **What you see under a prompt.** Only `01_markevich_run.ipynb` shows every agent step and tool call, to show how
@@ -24,13 +24,20 @@ how to start JupyterLab.
 4. Run the prompt cells from the top. A cell with `new_chat()` starts a fresh conversation; a cell without it is the
    next turn of the conversation above it.
 5. If Dynalyst stops and asks a question (which parameter to continue, whether to wait for a long run, whether
-   to look over a wider range), answer with `reply("yes")` (or `reply("no")`, or the parameter's name). Where the
-   paper's run had such a question, a `reply(...)` cell follows the prompt: it sends the answer only if Dynalyst
-   asked a question in your run, and otherwise does nothing, so you can run every cell from top to bottom.
-6. Each prompt's output starts with the prompt, then the answer, then its figures and tables. The notebooks hide
-   the agent's steps and tool calls, except `01_markevich_run.ipynb`, which shows them to show how Dynalyst works.
-   `show_steps()` shows them in any notebook and `show_steps(False)` hides them; the full record of every run is
-   saved in `outputs/runs/` either way.
+   to look over a wider range, whether to go past its analysis limit), answer with `reply("yes")` (or
+   `reply("no")`, or the parameter's name). Where the paper's run had such a question, a `reply(...)` cell follows
+   the prompt and names each answer by its question, for example `reply(parameter="yes", cycles="no")`: it sends an
+   answer only when Dynalyst asks that question in your run, and otherwise does nothing, so you can run every cell
+   from top to bottom. `reply(limit="yes")` lets a run that stopped at its analysis limit carry on to its answer.
+6. Each prompt's output starts with the prompt, then the answer, a table of key results (each special point with
+   the reviewer's re-check), figures and tables, a one-line count of library warnings (any that can change a
+   number are shown in an amber box), and the steps folded under **Show details**. `01_markevich_run.ipynb` prints
+   the steps in full, to show how Dynalyst works. `show_steps()` does that in any notebook and `show_steps(False)`
+   folds them again; the full record of every run is saved in `outputs/runs/` either way.
+7. `new_chat()` clears the conversation, the cached agents and the session's facts, so a prompt after it never
+   uses an earlier prompt's results. Within one conversation, follow-up questions see the earlier answers.
+8. On the free NVIDIA key the model service often answers "too many requests"; Dynalyst then waits (60, 120, 180
+   and 240 s) and tries again instead of failing the cell. Run one notebook at a time.
 
 `ask_auto("...")` sends a prompt as the paper's evaluation scripts did: Dynalyst does not stop to ask before an
 AUTO-07p run.
@@ -39,38 +46,39 @@ AUTO-07p run.
 
 | Notebook | Part of the paper | Prompt IDs | Prompts |
 |---|---|---|---|
-| `01_markevich_run.ipynb` | RQ1, the Markevich 2004 run (Fig 1B) | dimension and possible bifurcations of Markevich2004 | 1 |
-| `02_prompt_ladder_L0-L7.ipynb` | RQ3, the prompt ladder; S1 File, Section S4.4 | L0, L1–L3 (chat and code), L4, L5a–L5c, L6, L7 | 16 |
-| `03_closed_loop.ipynb` | RQ4, the closed loop (Fig 14); S1 File, Section S5 | turns 1–3, one conversation | 3 |
-| `04_hypothesis_test.ipynb` | RQ4, the hypothesis test; S1 File, Section S5 | turns 1–3, one conversation | 3 |
-| `05_kholodenko.ipynb` | RQ1, Kholodenko 2000 (Fig 5) | turns 1, 2 and 4, one conversation | 3 |
-| `06_benchmark_A1-N2.ipynb` | RQ2, the benchmark; S1 File, Section S4.3 | A1–A4, B1–B4, C1–C2, N1–N2 | 12 |
-| `07_capabilities_M_models.ipynb` | One example of every capability; S1 File, Section S9 | M01–M13, M12b, M13b | 15 |
+| `01_markevich_run.ipynb` | RQ1, the Markevich 2004 run (Figures 3B and 6) | dimension and possible bifurcations of Markevich2004 | 1 |
+| `02_prompt_ladder_L0-L7.ipynb` | RQ3, the prompt ladder; Supplementary Material | L0, L1–L3 (chat and code), L4, L5a–L5c, L6, L7 | 16 |
+| `03_closed_loop.ipynb` | RQ4, the closed loop (Figure 13); Supplementary Material | turns 1–3, one conversation | 3 |
+| `04_hypothesis_test.ipynb` | RQ4, the hypothesis test; Supplementary Material | turns 1–3, one conversation | 3 |
+| `05_kholodenko.ipynb` | RQ1, Kholodenko 2000 (Figure 7) | turns 1, 2 and 4, one conversation | 3 |
+| `06_benchmark_A1-N2.ipynb` | RQ2, the benchmark; Supplementary Material | A1–A4, B1–B4, C1–C2, N1–N2 | 12 |
+| `07_capabilities_M_models.ipynb` | One example of every capability; Supplementary Material | M01–M13, M12b, M13b | 15 |
 | `07_capabilities_D_dynamics.ipynb` | same | D01–D18, D04b, D10b, D13b | 21 |
-| `07_capabilities_R_research.ipynb` | same; OmniPath also in S1 File, Section S10 | R01–R07 | 7 |
+| `07_capabilities_R_research.ipynb` | same; OmniPath also in Supplementary Material | R01–R07 | 7 |
 | `07_capabilities_A_agent.ipynb` | same | A01–A04 | 6 |
-| `08_t2b_probe_requests_1-15.ipynb` | RQ5, the fifteen-request probe (Dynalyst side); S1 File, Section S4.5 | requests 1–15 | 15 |
-| `09_t2b_shared_questions_S1-S10.ipynb` | RQ5, Table 6 (S1–S10, Dynalyst side); S1 File, Section S4.5 | S1–S10 | 10 |
-| `09b_t2b_further_questions_T11-T20.ipynb` | RQ5, Table 6 (T11–T20, Dynalyst side); S1 File, Section S4.5 | T11–T20 | 10 |
-| `10_kapuy2021.ipynb` | RQ1, the Kapuy 2021 autophagy model (Figs 6 and 7); S1 File, Section S7 | P1, P2, one conversation | 2 |
-| `11_kapuy2018.ipynb` | The Kapuy 2018 NRF2 model; S1 File, Section S7 | P1, P2, one conversation | 2 |
-| `12_gillespie.ipynb` | RQ4, Gillespie runs at realistic molecule numbers (Fig 15); S1 File, Section S6 | MAPKK = 48 at Ω = 1, 5, 10 (low and high start); MAPKK = 57 at Ω = 1 | 5 |
-| `13_tutorial_J0-J4.ipynb` | RQ1, the graphical-analysis tutorial (Table 2, Figs 9 and 10); S1 File, Section S8 | sessions J0–J4 | 18 |
-| `14_embed_E1-E5.ipynb` | RQ1, the EMBED examples (Table 2, Figs 9 and 10); S1 File, Section S8 | sessions E1–E5 | 11 |
-| `15_papers_P1.ipynb` | RQ1, reading the two papers (Table 2); S1 File, Section S8 | session P1 | 2 |
-| `eval_t2b_matched.ipynb` | RQ5, the matched comparison as run with both language models; S1 File, Section S4.5 | D1–D5, S1–S10 | 15 |
-| `eval_adversarial.ipynb` | RQ2, adversarial prompts; S1 File, Section S11.5 | fake identifier, fictitious paper, false premise, no computation, range without a fold | 5 |
-| `eval_further_models.ipynb` | RQ1, the four further models (Table 3); S1 File, Section S11.3 | Angeli 2004, Chickarmane 2006, Leloup 1999, Tyson 1991; 5 prompts each | 20 |
+| `08_t2b_probe_requests_1-15.ipynb` | RQ5, the fifteen-request probe (Dynalyst side); Supplementary Material | requests 1–15 | 15 |
+| `09_t2b_shared_questions_S1-S10.ipynb` | RQ5, Table 4 (S1–S10, Dynalyst side); Supplementary Material | S1–S10 | 10 |
+| `09b_t2b_further_questions_T11-T20.ipynb` | RQ5, Table 4 (T11–T20, Dynalyst side); Supplementary Material | T11–T20 | 10 |
+| `10_kapuy2021.ipynb` | RQ1, the Kapuy 2021 autophagy model (Figures 8, 9 and 12); Supplementary Material | P1, P2, one conversation | 2 |
+| `11_kapuy2018.ipynb` | The Kapuy 2018 NRF2 model; Supplementary Material | P1, P2, one conversation | 2 |
+| `12_gillespie.ipynb` | RQ4, Gillespie runs at realistic molecule numbers (Supplementary Figure S13); Supplementary Material | MAPKK = 48 at Ω = 1, 5, 10 (low and high start); MAPKK = 57 at Ω = 1 | 5 |
+| `13_tutorial_J0-J4.ipynb` | RQ1, the graphical-analysis tutorial (Table 2; Supplementary Figures S8–S10); Supplementary Material | sessions J0–J4 | 18 |
+| `14_embed_E1-E5.ipynb` | RQ1, the EMBED examples (Table 2; Supplementary Figures S8–S10); Supplementary Material | sessions E1–E5 | 11 |
+| `15_papers_P1.ipynb` | RQ1, reading the two papers (Table 2); Supplementary Material | session P1 | 2 |
+| `16_biological_questions.ipynb` | Results, Biological questions: a mutation (Kapuy 2021), a MEK inhibitor (Markevich 2004), a phosphatase inhibitor (PdP set 1) | B1–B3 | 6 |
+| `eval_t2b_matched.ipynb` | RQ5, the matched comparison as run with both language models; Supplementary Material | D1–D5, S1–S10 | 15 |
+| `eval_adversarial.ipynb` | RQ2, adversarial prompts; Supplementary Material | fake identifier, fictitious paper, false premise, no computation, range without a fold | 5 |
+| `eval_further_models.ipynb` | RQ1, the four further models (Table 3); Supplementary Material | Angeli 2004, Chickarmane 2006, Leloup 1999, Tyson 1991; 5 prompts each | 20 |
 
 In the paper most prompts were run more than once, each time in a clean session; the number of runs is given with
 each result. To repeat a prompt, run its cell again: `new_chat()` starts a clean session.
 
-**The second language model (S1 File, Section S11.9).** To repeat those runs, choose *Other LangChain model* in the
+**The second language model (Supplementary Material).** To repeat those runs, choose *Other LangChain model* in the
 setup cell, type `google_genai:gemini-3.5-flash-lite`, and give a Google AI Studio key
 (<https://aistudio.google.com>). The paper ran `06_benchmark_A1-N2`, `02_prompt_ladder_L0-L7`, `eval_t2b_matched`,
 `eval_adversarial` and `eval_further_models` with it.
 
-**Not in these notebooks.** The baselines and robustness runs of S1 File, Section S11 (the fixed pipeline without a
+**Not in these notebooks.** The baselines and robustness runs of Supplementary Material (the fixed pipeline without a
 language model, the single flat agent, the ablations, the repair and route checks) need switches of a separate
 evaluation build that is not part of this repository. The Talk2Biomodels side of RQ5 was run in
 Talk2Biomodels' own web interface.

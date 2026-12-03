@@ -1,7 +1,8 @@
 """File safety (deterministic, no language model): checked on EVERY tool call, by any
 role, before the tool runs (tools.execute).
 
-  no overwrite   a tool never replaces an existing file; 'overwrite' is refused
+  no overwrite   a tool never replaces an existing file; 'overwrite' is refused, and a
+                 taken name for a new model file becomes <name>_v2 (versioned())
   plain names    a name for a new file is a plain file name: no folder, no '..'
   inside folders new files go only into the model folder (data/sbml_models) or outputs/
   no deletion    the only id that reaches a delete (a CRNT job id) must be one the tool
@@ -77,3 +78,24 @@ def checked_write(path: Path) -> Path:
     if path.exists():
         raise FileExistsError(f"{path.name} already exists and is never replaced")
     return path
+
+
+def versioned(tool: str, args: dict) -> tuple[dict, str | None]:
+    """A new model file whose name is taken (by an earlier session, say) is saved under the
+    next free name, <name>_v2, _v3 ..., and the earlier file is left as it is: (args, note).
+    Before this, the call was refused and a variant built in an earlier session was never
+    rebuilt. A download over an entry's own copy (fetch_biomodels_model) is not renamed."""
+    if not isinstance(args, dict) or tool == "fetch_biomodels_model" or args.get("overwrite"):
+        return args, None
+    target = _new_model_file(tool, args)
+    if target is None or not target.exists() or not inside(target, config.LOCAL_SBML_MODELS_DIR):
+        return args, None
+    key = next(k for k in NEW_FILE_ARGS if isinstance(args.get(k), str) and args[k].strip())
+    stem = target.stem
+    n = 2
+    while (target.parent / f"{stem}_v{n}.xml").exists():
+        n += 1
+    new = f"{stem}_v{n}"
+    return ({**args, key: new},
+            f"{target.name} already existed (from an earlier run) and was not replaced: this "
+            f"model was saved as {new}.xml. Use {new}.xml for it from now on.")

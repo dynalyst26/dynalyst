@@ -392,12 +392,23 @@ def execute(name: str, args: dict, capture_output: bool = True) -> str:
     if name not in tools:
         return json.dumps({"error": f"Unknown tool '{name}'."})
     args = coerce_args(name, args)
+    from dynalyst.orchestration import safety
+    args, renamed = safety.versioned(name, args)
     problem = input_problem(name, args)
     if problem:      # refused before it runs, and reported as this tool's own error
         return json.dumps({"error": problem, "tool": name})
     lock = contextlib.nullcontext() if name in PARALLEL_SAFE else _EXECUTION_LOCK
     with lock:
-        return _execute(tools, name, args, capture_output)
+        out = _execute(tools, name, args, capture_output)
+    if renamed:
+        try:
+            data = json.loads(out)
+            if isinstance(data, dict):
+                data["saved_under_new_name"] = renamed
+                out = json.dumps(data, indent=2, default=str)
+        except ValueError:
+            out = renamed + "\n" + out
+    return out
 
 
 def _execute(tools, name, args, capture_output):

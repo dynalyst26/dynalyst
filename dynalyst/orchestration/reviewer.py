@@ -288,6 +288,37 @@ class Reviewer:
             detail = (f"LP at {bif_param}={value:.6g}: steady state (residual {residual:.2g}); "
                       f"fold equations {res['detail']}")
             return Check("verify_LP", ok, detail, WARNING)
+        if ty == "BP" and eig.size:
+            # min|lambda| / (1 + max|lambda|) < 0.01 passed almost anywhere in a stiff model (a
+            # "branch point" at MAPKK = 310 with eigenvalues -0.061 and -9.28): a branch point
+            # must have a zero eigenvalue, so solve f = 0 with a zero eigenvalue from the point
+            # (as for a fold), and otherwise compare the smallest |lambda| with the next one
+            ok, how = False, ""
+            if bif_param in reduced["param_names"]:
+                try:
+                    from dynalyst.analysis.fold_refine import refine_fold
+                    from dynalyst.analysis.steady_states import _lambdify_model
+                    rhs_fn, jac_fn = _lambdify_model(reduced)
+                    names_p = reduced["param_names"]
+                    k = names_p.index(bif_param)
+                    base = [params[q] for q in names_p]
+                    def _vec(p):
+                        v = list(base); v[k] = p; return v
+                    res = refine_fold(lambda y, p: np.array(rhs_fn(*y, *_vec(p)), dtype=float),
+                                      lambda y, p: np.array(jac_fn(*y, *_vec(p)), dtype=float),
+                                      yr, float(value))
+                    if res.get("converged") and abs(res.get("rel_shift") or 1.0) < 1e-3:
+                        ok, how = True, f"zero eigenvalue confirmed (f = 0, lambda = 0 solved: {res['detail']})"
+                except Exception:
+                    pass
+            mags = np.sort(np.abs(eig))
+            ratio = float(mags[0] / mags[1]) if mags.size > 1 and mags[1] > 0 else float(mags[0]) / scale
+            if not ok and ratio < 1e-4:
+                ok, how = True, f"smallest |eigenvalue| / next = {ratio:.2g}"
+            detail = (f"BP at {bif_param}={value:.6g}: steady state (residual {residual:.2g}), "
+                      + (how if ok else f"smallest |eigenvalue| / next = {ratio:.2g} and no zero "
+                         "eigenvalue could be solved for here -- not a branch point"))
+            return Check("verify_BP", ok, detail, WARNING)
         if ty in ("LP", "BP"):
             ratio = float(np.min(np.abs(eig))) / scale if eig.size else 0.0
             ok = ratio < 1e-2
@@ -338,8 +369,12 @@ class Reviewer:
         except Exception as e:
             return checks + [Check("independent_verification", True,
                                    f"model could not be rebuilt for re-checking: {e}", INFO)]
+        # filter against the model WITH its conserved totals: a run at total_M = 300 must be
+        # re-checked at 300, not at the file's 500 (dropping the total failed correct folds)
+        from dynalyst.analysis.conservation_parameters import expose_totals
+        known = expose_totals(model)["param_defaults"]
         overrides = {k: v for k, v in (data.get("fixed_parameters") or {}).items()
-                     if k in model["param_defaults"]}
+                     if k in known}
         for pt in points:
             if param in pt and isinstance(pt.get("full_state"), dict):
                 checks.append(self._verify_point(model, param, float(pt[param]),

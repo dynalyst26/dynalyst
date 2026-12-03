@@ -74,8 +74,9 @@ def propose(model_name_or_path: str, n_candidates: int = 5) -> dict:
             "parameter": r["parameter"], "value": r["value"],
             "range": [round(lo, 10), round(hi, 10)],
             "y_species": species,     # None: the run picks the species that changes most
-            "expected": (("no steady state past it -- a state runs away (grows or vanishes "
-                          "without bound): a balance the model needs breaks, not a fold"
+            "expected": (("the followed steady state is lost past it: either a fold (the "
+                          "branch turns back) or a state that runs away; the continuation "
+                          "tells which"
                           if e.get("runaway") else
                           "no steady state just off the model's value: likely a parameter the "
                           "model ties to others (change them together), not a bifurcation")
@@ -92,7 +93,11 @@ def propose(model_name_or_path: str, n_candidates: int = 5) -> dict:
            "searched": f"{decades:g} decade(s) either side of each parameter's value",
            "candidates": cands,
            "method": "eigenvalue screen along the settled equilibrium (analysis/parameter_screen.py); "
-                     "ranked by closeness of the crossing to the model's own value"}
+                     "ranked by closeness of the crossing to the model's own value",
+           "note_on_expected": ("'expected' is the screen's prediction from eigenvalues along one "
+                                "equilibrium followed in coarse steps, not a result: the AUTO-07p "
+                                "continuation decides (a predicted fold can turn out to be a Hopf "
+                                "point, and a coarse grid can step over a narrow bistable window)")}
     if not cands:
         import sympy as sp
         used = {str(s) for e in model["rhs"] for s in sp.sympify(e).free_symbols}

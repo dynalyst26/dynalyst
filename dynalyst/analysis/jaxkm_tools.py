@@ -659,6 +659,29 @@ def plot_phase_plane(model_name_or_path: str, x_species: str, y_species: str,
     }, indent=2, default=float)
 
 
+def _exact_rates(model_name_or_path, df, plot_species, parameter_overrides):
+    """d[species]/dt from the model's own equations at each saved state: numerical
+    differentiation misses a maximum at t = 0 (it read 0.906 for a true 1.0)."""
+    try:
+        from dynalyst.analysis.ode_model import resolve_model
+        from dynalyst.analysis.steady_states import _lambdify_model
+        model = resolve_model(model_name_or_path, parameters=parameter_overrides)
+        names = model["state_names"]
+        if any(n not in df.columns for n in names) or any(sp not in names for sp in plot_species):
+            return None, None
+        rhs_fn, _ = _lambdify_model(model)
+        pv = [model["param_defaults"][p] for p in model["param_names"]]
+        Y = df[names].to_numpy(dtype=float)
+        with np.errstate(all="ignore"):
+            R = np.array([np.asarray(rhs_fn(*y, *pv), dtype=float) for y in Y])
+        if not np.all(np.isfinite(R)):
+            return None, None
+        return ({sp: R[:, names.index(sp)] for sp in plot_species if sp in names},
+                "the model's equations evaluated at each saved state")
+    except Exception:
+        return None, None
+
+
 def plot_rate_of_change(model_name_or_path: str, species: list[str] | None = None,
                          t_end: float = 100.0, n_points: int = 500,
                          initial_conditions: dict | None = None,
@@ -687,7 +710,10 @@ def plot_rate_of_change(model_name_or_path: str, species: list[str] | None = Non
         })
 
     t = df["time"].to_numpy()
-    rates = {sp: np.gradient(df[sp].to_numpy(), t) for sp in plot_species}
+    rates, how = _exact_rates(model_name_or_path, df, plot_species, parameter_overrides)
+    if rates is None:
+        rates = {sp: np.gradient(df[sp].to_numpy(), t) for sp in plot_species}
+        how = "numerical differentiation of the simulated trajectory"
 
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
     safe_name = model_label.replace(" ", "_")
@@ -716,9 +742,8 @@ def plot_rate_of_change(model_name_or_path: str, species: list[str] | None = Non
         "peak_rates": peak_rates,
         "note": (
             "These are NET rates per species (production minus consumption "
-            "combined), computed by numerical differentiation of the simulated "
-            "trajectory — not individual per-reaction fluxes. Positive = net "
-            "production, negative = net consumption at that instant."
+            f"combined), from {how} — not individual per-reaction fluxes. "
+            "Positive = net production, negative = net consumption at that instant."
         ),
         "plot_path": relative_plot_path,
         "plot_note": (

@@ -114,6 +114,10 @@ ORCHESTRATOR_MODEL = os.environ.get("DYNALYST_ORCHESTRATOR_MODEL")
 SUBAGENT_MODEL = os.environ.get("DYNALYST_SUBAGENT_MODEL")
 # The orchestrator writes and revises its own plan (write_plan); at most this many versions.
 MAX_PLAN_VERSIONS = 4
+# waits (seconds) before each retry when the model service answers "too many requests"
+# (HTTP 429); DYNALYST_RATE_LIMIT_WAITS="60,120" changes them, "" turns retrying off
+RATE_LIMIT_WAITS = tuple(int(x) for x in os.environ.get(
+    "DYNALYST_RATE_LIMIT_WAITS", "60,120,180,240").replace(" ", "").split(",") if x)
 AGENT_TEMPERATURE = 0.0
 # Some models (reasoning models) accept only their default temperature, and only the
 # Responses API for tool calls: DYNALYST_TEMPERATURE=default sends no temperature,
@@ -277,6 +281,12 @@ def ensure_unambiguous(query: str, dirs=None, suffixes=(".xml",)):
         for p in root.rglob("*"):
             if p.is_file() and p.suffix.lower() in suffixes and p.stem.lower() == stem:
                 seen.setdefault(p.read_bytes(), p)
+    # the bundled jaxkineticmodel copy of a model the project also has (data/, models/) is not
+    # a second model: the project's own copy wins, and the lookup searches it first
+    vendor = [b for b, p in seen.items() if p.is_relative_to(JKM_SBML_MODELS_DIR)]
+    if dirs is None and len(vendor) < len(seen):
+        for b in vendor:
+            del seen[b]
     if len(seen) > 1:
         paths = [display_path(p) for p in seen.values()]
         raise ValueError(

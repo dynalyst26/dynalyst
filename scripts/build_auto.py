@@ -200,9 +200,12 @@ def unpack_vendor() -> None:
     without setup_env.sh."""
     import zipfile
     vendor = ROOT / "vendor"
+    # a folder left with only build output (lib/ after a clean, say) is not unpacked: each
+    # package is checked for a source file of its own
+    marker = {"auto-07p": "src/auto_constants.f90", "jaxkineticmodel": "pyproject.toml"}
     for name in ("auto-07p", "jaxkineticmodel"):
         z = vendor / f"{name}.zip"
-        if z.exists() and not (vendor / name).is_dir():
+        if z.exists() and not (vendor / name / marker[name]).exists():
             print(f"unpacking {z.relative_to(ROOT)}")
             with zipfile.ZipFile(z) as f:
                 f.extractall(vendor)

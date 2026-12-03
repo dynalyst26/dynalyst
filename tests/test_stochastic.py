@@ -599,11 +599,13 @@ def test_omega_and_t_end_are_the_users_and_runs_count_per_parameter_value():
     args = {"model_name_or_path": "m", "omega": 5, "t_end": 400, "parameters": {"MKP3": 70}}
     assert _user_values_only(args, text) == args                              # the user's values stay
     picked = _user_values_only({**args, "omega": [10], "t_end": 15}, text)
-    assert "omega" not in picked and "t_end" not in picked                    # the model's choices go
-    assert "t_end" not in _user_values_only({"t_end": "long"}, text)
-    # a number the user assigned to a parameter is not a setting
+    assert "omega" not in picked                                              # the model's omega goes
+    assert picked["t_end"] == 15                    # the model may choose t_end (long enough to settle)
+    assert "t_end" not in _user_values_only({"t_end": "long"}, text)          # only a number counts
+    assert "t_end" not in _user_values_only({"t_end": -5}, text)
+    # a number the user assigned to a parameter is not a setting (omega)
     t2 = "Gillespie run of Markevich2004 with MKP3 = 100"
-    assert _user_values_only({"t_end": 100, "omega": 100}, t2) == {}
+    assert _user_values_only({"t_end": 100, "omega": 100}, t2) == {"t_end": 100}
     t3 = "Simulate for 500 time units at omega = 1, 10 and 100 with MKP3 = 100"
     assert _user_values_only({"t_end": 500, "omega": [1, 10, 100]}, t3) == {"t_end": 500, "omega": [1, 10, 100]}
     assert _user_values_only({"t_end": 2000}, "run it to 2000") == {"t_end": 2000}

@@ -658,6 +658,23 @@ def test_a_diagram_from_another_start_state_is_not_a_repeat():
     assert not guard.check("bifurcation", "run_bifurcation_analysis", {**lower, "param_min": 9}).allowed
 
 
+def test_a_diagram_at_another_fixed_value_is_not_a_repeat():
+    # three diagrams at the default total, then one at total_M = 200 is a new question
+    from dynalyst.orchestration.guard import ExecutionGuard
+    a = {"model_name_or_path": "m", "param_name": "k"}
+    guard = ExecutionGuard()
+    for n in range(3):
+        guard.record("run_bifurcation_analysis", {**a, "param_min": n}, {"status": "ok"})
+    assert not guard.check("bifurcation", "run_bifurcation_analysis", {**a, "param_min": 9}).allowed
+    at200 = {**a, "fixed_params": {"total_M": 200, "k": 5}}
+    assert guard.check("bifurcation", "run_bifurcation_analysis", at200).allowed
+    for n in range(3):
+        guard.record("run_bifurcation_analysis", {**at200, "param_min": n}, {"status": "ok"})
+    # the swept parameter's own value in fixed_params does not make a new start
+    assert not guard.check("bifurcation", "run_bifurcation_analysis",
+                           {**a, "fixed_params": {"total_M": 200}, "param_min": 9}).allowed
+
+
 def test_a_negative_value_is_wrong_only_for_a_state_the_model_keeps_non_negative():
     from dynalyst.orchestration.reviewer import Reviewer
     def sign_check(rhs, value):

@@ -570,8 +570,11 @@ def omnipath_network_check(model_name_or_path: str, species_map: dict | None = N
     genes = sorted({g for m in mapping.values() for g in m["genes"]})
     unmapped = [s for s, m in mapping.items() if not m["genes"]]
     if not genes:
-        return _err("No species could be mapped to a protein: the model has no UniProt "
-                    "annotations (or UniProt did not answer). Pass species_map, e.g. "
+        annotated = sorted(s for s, m in mapping.items() if m.get("uniprot"))
+        why = (f"the model HAS UniProt annotations ({len(annotated)} species: "
+               f"{', '.join(annotated[:6])}), but UniProt could not be reached to turn them into "
+               "gene names" if annotated else "the model has no UniProt annotations")
+        return _err(f"No species could be mapped to a protein: {why}. Pass species_map, e.g. "
                     '{"S1": "GENE1", "S2": "GENE2"}.', unmapped_species=unmapped)
     edges = model_edges(net, mapping)
     try:

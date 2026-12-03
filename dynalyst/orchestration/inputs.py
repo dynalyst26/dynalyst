@@ -8,6 +8,8 @@ and reported as that tool's error, so the agent reads the reason and decides wha
 
 These are facts about the model and the arguments, never about the user's wording.
 """
+import json
+
 _MODELS = {}     # model argument -> (file mtime, resolved model), for the name check
 
 
@@ -79,9 +81,16 @@ def unchanged_value_problem(args: dict) -> str | None:
     model_arg = args.get("model") or args.get("model_name_or_path") or args.get("sbml_path")
     runs = [args] + [c for c in (args.get("conditions") or []) if isinstance(c, dict)]         + [{"initial_conditions": c} for c in (args.get("initial_conditions_list") or [])
            if isinstance(c, dict)]
-    given = [{**(r.get("initial_conditions") or {}), **(r.get("parameters") or {}),
-              **(r.get("parameter_overrides") or {})} for r in runs]
-    given = [g for g in given if isinstance(g, dict)]
+    def as_dict(v):
+        # a model may send a JSON string (or other junk) where a mapping belongs: never crash on it
+        if isinstance(v, str):
+            try:
+                v = json.loads(v)
+            except ValueError:
+                return {}
+        return v if isinstance(v, dict) else {}
+    given = [{**as_dict(r.get("initial_conditions")), **as_dict(r.get("parameters")),
+              **as_dict(r.get("parameter_overrides"))} for r in runs]
     if not isinstance(model_arg, str) or not any(given):
         return None
     model = _cached_model(model_arg)

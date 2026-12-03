@@ -68,7 +68,20 @@ def user_named_parameter(text: str, model_arg, param: str | None = None) -> bool
     model = _model_for(str(model_arg)) if model_arg else None
     if not model or not model.get("param_names"):
         return True
-    return any(name_ends(text, p) for p in ([param] if param else model["param_names"]))
+    names = list(model["param_names"])
+    return any(name_ends(text, p) or _suffix_named(text, p, names)
+               for p in ([param] if param else names))
+
+
+def _suffix_named(text: str, p: str, names) -> bool:
+    """A prefixed SBML name (J0_Ki, J4_V5) is named by its own part (Ki) when no other
+    parameter of the model has that part."""
+    if "_" not in p:
+        return False
+    tail = p.rsplit("_", 1)[1]
+    if not tail or sum(1 for q in names if q.rsplit("_", 1)[-1].lower() == tail.lower()) != 1:
+        return False
+    return bool(name_ends(text, tail))
 
 
 # names that are also ordinary words ("a", "I", "k", "time"): they count as named only where
@@ -86,10 +99,12 @@ def name_ends(text: str, p: str) -> list:
     if len(p) > 2 and p.lower() not in _WORDLIKE:
         return [m.end() for m in re.finditer(rf"(?<![\w.]){e}(?![\w])", t, re.I)]
     cue = "|".join(f"(?<={w} )" for w in ("along", "versus", "vs", "vs.", "vary", "varying",
-                                           "sweep", "sweeping", "parameter", "param"))
+                                           "sweep", "sweeping", "parameter", "param",
+                                           "values of", "value of", "constant", "rate"))
     return [m.end() for m in re.finditer(
         rf"(?<=[`'\"]){e}(?=[`'\"])"
         rf"|(?<![\w.]){e}(?=\s*(?:=|∈|:|from\b|over\b|between\b|in\s*[\[(]|[\[(]\s*-?\d))"
+        rf"|(?<![\w.]){e}(?=\s+(?:varies|varied|changes|is varied|ranges|increases|decreases)\b)"
         rf"|(?:{cue}){e}(?![\w])", t)]
 
 
@@ -172,15 +187,53 @@ def ambiguous_phrase(text: str, param_names) -> tuple | None:
     return None
 
 
+def _model_name_for(picked: str, args: dict | None) -> str | None:
+    """The model's own name for the parameter the agent picked (the same alias lookup the tools
+    use: a bare reaction-local name that only one reaction has), or None."""
+    a = args or {}
+    model_arg = a.get("model_name_or_path") or a.get("model") or a.get("sbml_path")
+    if not model_arg:
+        return None
+    try:
+        from dynalyst.analysis.ode_model import canonical_param
+        from dynalyst.orchestration.inputs import _cached_model
+        model = _cached_model(model_arg)
+        return canonical_param(model, picked) if model else None
+    except Exception:       # the model cannot be read here: no match, the pick shows as given
+        return None
+
+
+def pick_first(res: dict, picked: str, args: dict | None = None) -> dict:
+    """The candidates with the agent's own pick first (added when the screen did not list it),
+    so that "yes" runs the parameter the question names."""
+    cands = list(res.get("candidates") or [])
+    i = next((k for k, c in enumerate(cands) if c.get("parameter") == picked), None)
+    if i is None:       # a bare local name (Ki) is the screened reaction parameter (J0_Ki)
+        full = _model_name_for(picked, args)
+        i = next((k for k, c in enumerate(cands) if full and c.get("parameter") == full), None)
+    if i is not None:
+        first = dict(cands.pop(i))
+    else:
+        a = args or {}
+        lo, hi = a.get("param_min"), a.get("param_max")
+        first = {"parameter": picked,
+                 "range": [float(lo), float(hi)] if lo is not None and hi is not None
+                 else "a decade either side of its value",
+                 "expected": "not screened", "reason": "the agent's choice for this request"}
+    first["agent_pick"] = True
+    return {**res, "candidates": [first] + cands}
+
+
 def message(model, tool, res, picked: str | None = None) -> str:
     from dynalyst.analysis.candidates import format_candidates
     listing = format_candidates(res, species=tool != "run_bifurcation_analysis")
-    why = (f"the agent picked **{picked}** as the continuation parameter, but your request does "
-           f"not name it" if picked else "no continuation parameter was named")
-    return (f"Before running AUTO-07p on **{model}**: {why}, so "
-            f"here are the ranked candidates ({res.get('method', 'eigenvalue screen')}):\n\n"
+    first = ((res.get("candidates") or [{}])[0]).get("parameter")
+    why = (f"the agent picked **{picked}** as the continuation parameter" if picked
+           else "no continuation parameter was named")
+    return (f"Before running AUTO-07p on **{model}**: {why}. "
+            f"The ranked candidates ({res.get('method', 'eigenvalue screen')}):\n\n"
             f"{listing}\n\n" + (f"{res['note']}\n\n" if res.get("note") else "")
-            + f"Reply **yes** to run candidate 1, a **number** or a **parameter "
+            + f"Reply **yes** to run candidate 1 (**{first}**), a **number** or a **parameter "
             f"name** to run another, or **no** to keep this report only (no AUTO run).")
 
 
@@ -232,9 +285,12 @@ def parse_crnt_wait(reply: str) -> str:
     return "other"
 
 
-def budget_message(what, limit) -> str:
-    return (f"This request has reached its limit of **{limit} {what}**.\n\n"
-            "Reply **yes** to allow that many more, or **no** to get the answer from what ran.")
+def budget_message(what, limit, found=None) -> str:
+    done = ("\n\nFinished so far:\n" + "\n".join(f"- {x}" for x in found)) if found else ""
+    return (f"This request has reached its limit of **{limit} {what}** and has paused; nothing is "
+            f"lost.{done}\n\n"
+            "Reply **yes** to allow that many more and go on to the answer, or **no** to get the "
+            "answer from what ran.")
 
 
 def stochastic_wait_message(minutes, progress) -> str:
@@ -259,14 +315,24 @@ def crnt_wait_message(model, res) -> str:
             "itself now.")
 
 
+def _range_of(cand) -> tuple | None:
+    """A candidate's [lo, hi], or None: the agent's own pick that the screen did not list has
+    a description in place of a range ("a decade either side of its value")."""
+    rng = cand.get("range")
+    if isinstance(rng, (list, tuple)) and len(rng) == 2:
+        return float(rng[0]), float(rng[1])
+    return None
+
+
 def directive(cand, tool=None) -> str:
     """What the approved run must use, appended to the original request. A one-diagram AUTO
     run names no species: the tool picks the y-axis after the run (the one that shows the
     branches apart), and a species named here would read as the user's request."""
-    lo, hi = cand["range"]
+    rng = _range_of(cand)
+    over = f" over [{rng[0]:.6g}, {rng[1]:.6g}]" if rng else ""
     if tool == "run_bifurcation_analysis":
-        return f"(Approved by the user: continue in {cand['parameter']} over [{lo:.6g}, {hi:.6g}].)"
-    return (f"(Approved by the user: continue in {cand['parameter']} over [{lo:.6g}, {hi:.6g}], "
+        return f"(Approved by the user: continue in {cand['parameter']}{over}.)"
+    return (f"(Approved by the user: continue in {cand['parameter']}{over}, "
             + (f"plotting {cand['y_species']}.)" if cand.get("y_species")
                else "plotting the species that changes most.)"))
 
@@ -280,10 +346,10 @@ def inject(tool, args, cand, allowed) -> dict:
         return args
     out = {k: v for k, v in args.items()
            if not named or k not in ("param_name", "bif_param", "param_min", "param_max")}
-    lo, hi = cand["range"]
+    lo, hi = _range_of(cand) or (None, None)     # no range: the tool chooses its own
     for key, val in (("param_name", cand["parameter"]), ("bif_param", cand["parameter"]),
                      ("param_min", lo), ("param_max", hi)):
-        if key in allowed and out.get(key) is None:
+        if key in allowed and out.get(key) is None and val is not None:
             out[key] = val
     for key in ("plot_state", "y_species"):
         if key in allowed and not out.get(key) and cand.get("y_species"):

@@ -16,6 +16,8 @@ three parameter sets (tests/xpp_sets.py).
 """
 import json
 
+import numpy as np
+
 import pytest
 
 from dynalyst.regime.batch_lhs_runner import compute_bifurcation, classify_signature
@@ -108,3 +110,65 @@ def test_pitchfork_exists_only_while_the_set_stays_symmetric():
     assert points(base) == ["BP"]                                   # symmetric: pitchfork
     assert "BP" not in points({**base, "k2": 0.0105})               # symmetry broken: unfolds
     assert points({**base, "k2": 0.0105, "k6": 0.0105}) == ["BP"]   # kept: pitchfork again
+
+
+# ---------------------------------------------------------------------------
+# the diagram's window and its drawing (2026-12-03 fixes)
+# ---------------------------------------------------------------------------
+
+def _diagram(tmp_path, monkeypatch, **kw):
+    """One diagram of the Markevich set without cycles; returns (result, windows given to
+    AUTO, the equilibrium lines drawn)."""
+    from dynalyst.analysis import bifurcation_auto as ba
+    monkeypatch.chdir(tmp_path)
+    windows, figs = [], []
+    write = ba._write_constants_file
+
+    def record(model, param_name, param_min, param_max, *a, **k):
+        windows.append((param_name, param_min, param_max))
+        return write(model, param_name, param_min, param_max, *a, **k)
+    monkeypatch.setattr(ba, "_write_constants_file", record)
+    close = ba.plt.close
+    monkeypatch.setattr(ba.plt, "close", lambda fig=None: (figs.append(fig), close(fig)))
+    path = xpp_sets.write_xpp(tmp_path / 'mk.ode', xpp_sets.MARKEVICH)
+    result = json.loads(ba.run_bifurcation_analysis(path, param_name='ATOT', plot_state='APP',
+                                                    _cycles=False, **kw))
+    lines = [ln.get_xydata() for f in figs if f is not None for ln in f.axes[0].lines
+             if ln.get_color() in ("black", "red") and len(ln.get_xydata()) > 1]
+    return result, windows, lines
+
+
+def test_stretches_of_a_branch_share_their_end_point(tmp_path, monkeypatch):
+    """A stability change (a fold) is drawn without a gap: each stretch ends on the first
+    point of the next one."""
+    result, _, lines = _diagram(tmp_path, monkeypatch, param_min=0.1, param_max=200)
+    assert 'LP' in [p['type'] for p in result['bifurcation_points']]
+    assert any(np.allclose(a[-1], b[0]) for a, b in zip(lines, lines[1:]))
+
+
+def test_a_stable_branch_nearing_a_fold_past_the_edge_is_followed_past_it():
+    """min |Re eigenvalue| falling like sqrt(distance to a fold) just past the edge widens the
+    run; one that stays away from 0, or whose zero lies past the cap, does not."""
+    from dynalyst.analysis.bifurcation_auto import _zero_ahead
+    dist = np.linspace(0.08, 0.0, 8)                 # the last points, the edge at 0
+    assert _zero_ahead(dist, np.sqrt(dist + 0.05), cap=1.0)      # a fold 0.05 past the edge
+    assert _zero_ahead(dist, dist + 0.05, cap=1.0)               # a Hopf point 0.05 past it
+    assert not _zero_ahead(dist, np.full(8, 0.7), cap=1.0)       # no trend
+    assert not _zero_ahead(dist, np.sqrt(dist + 5.0), cap=1.0)   # the fold lies past the cap
+
+
+def test_the_second_window_is_capped_and_not_cut_at_log10_zero():
+    from dynalyst.analysis.bifurcation_auto import _widened_window
+    assert _widened_window(0.0, 3.0, nonneg=True, log=True) == (-2.0, 5.0)     # 2 decades, below p = 1
+    assert _widened_window(-3.0, 3.0, nonneg=True, log=True) == (-5.0, 5.0)
+    assert _widened_window(0.05, 20.0, nonneg=True, log=False) == (0.0, 39.95)  # a rate stays >= 0
+    assert _widened_window(1.0, 2.0, nonneg=False, log=False) == (0.0, 3.0)
+
+
+def test_a_stalled_cycle_branch_gets_no_end_note():
+    from dynalyst.analysis.bifurcation_auto import _cycle_end
+    end = {"point": 500, "type": "EP", "nmx": 500, "stalled": True}
+    assert _cycle_end(end, None, 0, -0.613, (-3.0, 3.0), "log10_stress") == {}
+    # not stalled: the same end is still reported as the step limit
+    assert _cycle_end({**end, "stalled": False}, None, 0, -0.613, (-3.0, 3.0),
+                      "log10_stress")["branch_end"] == "step_limit"

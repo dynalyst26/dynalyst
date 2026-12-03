@@ -37,6 +37,7 @@ def test_spruce_budworm_folds():
     res = _continue("dx/dt = r*x*(1 - x/10) - x^2/(1 + x^2) with r = 0.3, x(0) = 0.1",
                     param_name="r", param_min=0.3, param_max=0.7, plot_state="x")
     assert _points(res, "LP", "r") == pytest.approx(expected, rel=1e-3)
+    assert res["eigenvalue_count_check"]["passed"], res["eigenvalue_count_check"]
 
 
 @pytest.mark.auto
@@ -64,6 +65,7 @@ def test_rosenzweig_macarthur_transcritical_and_hopf():
                     plot_state="P")
     assert _points(res, "BP", "K") == pytest.approx([2 / 3], rel=1e-3)
     assert _points(res, "HB", "K") == pytest.approx([7 / 3], rel=1e-3)
+    assert res["eigenvalue_count_check"]["passed"], res["eigenvalue_count_check"]
     # at the Hopf point trace J = 0 and omega^2 = det J = 0.4 * 0.5 * P*/(1 + N*)^2 with
     # P* = 25/21: the cycles are born with period 2 pi / omega, not the branch's longest period
     omega = np.sqrt(0.4 * 0.5 * (25 / 21) / (5 / 3) ** 2)
@@ -186,3 +188,17 @@ def test_lhs_probes_evenly_unless_log_probes_is_asked_for(monkeypatch):
     from dynalyst.regime.categorize_tool import categorized_lhs_scan
     for t in (lhs_bifurcation_scan, categorized_lhs_scan):
         assert "log_probes" in t.args and "log scaling" in t.description
+
+
+def test_the_eigenvalue_count_must_fit_the_labelled_points():
+    """LP and BP change the number of unstable eigenvalues by 1, HB by 2, nothing else
+    changes it: an S-curve and a Hopf point pass, the same S-curve without one LP label does not."""
+    from dynalyst.analysis.bifurcation_auto import _eigen_count_problems
+    s_curve = [0] * 10 + [1] * 10 + [0] * 10           # folds at points 10 and 20
+    assert _eigen_count_problems(s_curve, [(10, "LP"), (20, "LP")]) == []
+    assert _eigen_count_problems([0] * 10 + [2] * 10, [(10, "HB")]) == []
+    assert _eigen_count_problems([0] * 20, [(10, "NS")]) == []
+    missed = _eigen_count_problems(s_curve, [(10, "LP")])
+    assert len(missed) == 1 and missed[0][2:4] == (1, 0) and missed[0][4] == []
+    assert _eigen_count_problems([0] * 10 + [1] * 10, [(10, "HB")])   # a Hopf point changes it by 2
+    assert _eigen_count_problems([2] * 10 + [1] * 10, [])            # 2 to 1 unlabelled: a missed LP

@@ -34,9 +34,13 @@ def _model_of(args: dict) -> str:
 
 
 def _diagram_key(args: dict) -> tuple:
-    """Diagrams count per start state: from another state a diagram is another branch, not a repeat."""
-    return _model_of(args), args["param_name"], json.dumps(args.get("initial_conditions"), sort_keys=True,
-                                                           default=str)
+    """Diagrams count per start state and per values held fixed: from another state a diagram is
+    another branch, and at another total_M (say) another model, not a repeat."""
+    fixed = {k: v for k, v in (args.get("fixed_params") or {}).items() if k != args["param_name"]} \
+        if isinstance(args.get("fixed_params"), dict) else args.get("fixed_params")
+    return (_model_of(args), args["param_name"],
+            json.dumps(args.get("initial_conditions"), sort_keys=True, default=str),
+            json.dumps(fixed or None, sort_keys=True, default=str))
 
 
 def _omega_key(args: dict, omega: float) -> tuple:

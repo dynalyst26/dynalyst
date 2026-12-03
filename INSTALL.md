@@ -471,6 +471,10 @@ it for Dynalyst.
 | `404 Not Found` from the language model | Your key cannot use that model. Check the key at build.nvidia.com, or choose another model in the setup cell. |
 | A prompt that uses BioModels, PubMed or OmniPath fails | Check the internet connection; these tools fetch data online. |
 | A cell runs for a very long time | *Kernel › Interrupt*. After a restart, run the key, setup and files cells again. |
+| `Cannot open file …/vendor/auto-07p/src/auto_constants.f90` while building | `vendor/auto-07p` holds only old build output. `rm -rf vendor/auto-07p`, then `python scripts/build_auto.py` (it unpacks the source again). |
+| "AUTO-07p … has not been built for linux-x86_64" in a notebook | AUTO-07p is built per copy of the repository, inside its own `vendor/` folder. Build it in the folder Jupyter runs from: `python scripts/build_auto.py`, then *Kernel › Restart*. |
+| "the model service is rate-limiting this key" | The free NVIDIA key is shared; Dynalyst waits and retries by itself (60–240 s). Run one notebook at a time. |
+| An answer stops at "reached its limit of … analyses" | Nothing is lost: run `reply("yes")` (or the `reply(limit="yes")` cell after the prompt) to let it go on to the answer. |
 
 If your problem is not here, open an issue on GitHub with the last 20–30 lines of the terminal output and the
 step where it happened.

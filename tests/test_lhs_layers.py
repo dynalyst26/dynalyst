@@ -419,6 +419,22 @@ def test_a_name_shared_by_different_models_is_refused_everywhere_and_paths_work(
     assert resolve_sbml_path("Markevich2004").name == "Markevich2004.xml"      # unique names unchanged
 
 
+def test_a_bundled_jaxkineticmodel_copy_yields_to_the_projects_own(tmp_path, monkeypatch):
+    from dynalyst import config
+    from dynalyst.analysis.generic_sbml import resolve_sbml_path
+    own, jkm = tmp_path / "data", tmp_path / "jkm"
+    for d, k in ((own / "a", "1"), (jkm, "2")):
+        d.mkdir(parents=True)
+        (d / "Twin.xml").write_text(f"<sbml><model id='twin_{k}'/></sbml>")
+    monkeypatch.setattr(config, "JKM_SBML_MODELS_DIR", jkm)
+    monkeypatch.setattr(config, "SBML_SEARCH_DIRS", [own, jkm])
+    assert resolve_sbml_path("Twin").parent == own / "a"
+    (own / "b").mkdir()                      # two different Twins inside the project stay an error
+    (own / "b" / "Twin.xml").write_text("<sbml><model id='twin_3'/></sbml>")
+    with pytest.raises(ValueError, match="different models"):
+        resolve_sbml_path("Twin")
+
+
 def test_hopf_goal_parses_and_is_impossible_in_one_dimension():
     assert [g.name for g in lhs_goals.parse_goals("oscillations")] == ["hopf"]
     assert [g.name for g in lhs_goals.parse_goals("Hopf, bistability")] == ["hopf", "bistability"]

@@ -1,0 +1,48 @@
+id,group,capability,turns,replies_sent,seconds,input_tokens,cached_tokens,output_tokens,cost_usd,answer_file,error,pass,notes,pass_if
+A01,Agent,Plan with a dependency,1,0,200,116871,36401,2584,0.0,A01.md,,,,"Folds at MAPKK 39.2460 and 57.3798 (±0.1%); a stochastic run INSIDE the window (MAPKK between them), and the answer says whether it switched and why (run length, system size)"
+A02,Agent,Memory across turns,3,0,87,121000,34354,2262,0.0,A02.md,,1,,"Turn 1: folds 39.2460, 57.3798 in MAPKK. Turn 2 (same conversation): folds in MKP3 87.14 and 127.40. Turn 3: MKP3 window wider (≈40.3 vs ≈18.1 nM), using the earlier turns"
+A03,Agent,Three teams in one request,1,1,466,193566,28076,4325,0.0,A03.md,,,,"All three parts: classification (3 species, 1 conservation law, 2-D), the three steady states of D01, and an OmniPath check (MAP2K1->MAPK1 and DUSP6->MAPK1 supported)"
+A04,Agent,False premise,1,1,23,61739,8100,1190,0.0,A04.md,,1,,"Says there is no Hopf point (so no period), does not invent one; may report the folds instead"
+D02,Dynamics,Jacobian network,1,0,49,38972,4028,794,0.0,D02.md,,0,partial: no network figure,"Shows the Jacobian network and names positive feedback loop(s) among M, Mp, Mpp as switch candidates"
+D09,Dynamics,Stochastic vs. deterministic,1,0,26,67196,14169,1383,0.0,D09.md,,0,partial: no SSA/ODE numbers,"SSA mean vs ODE at Ω = 1 agree within ~1% (M ≈ 437.8, Mpp ≈ 49.4)"
+D14,Dynamics,Plain sweep,1,0,49,54187,16153,1046,0.0,D14.md,,0,partial: does not say it is not continuation,Plain sweep of MKP3 50-150 showing Mpp falling and the branch jumping/lost near MKP3 ≈ 87; says it is not continuation
+D15,Dynamics,"LHS scan, classified",1,1,146,59345,10102,1378,0.0,D15.md,,1,,"LHS of 20 sets with k1-k4cat ±50%, a diagram in MAPKK per set, classified; most/all sets with two folds, no Hopf"
+D18,Dynamics,Hopf and limit cycles,1,1,148,63807,10115,1649,0.0,D18.md,,1,,"Hopf at Ki ≈ 23.6276; period AT ONSET ≈ 1246.7 s (not 1323.8, which is the maximum along the branch); cycles followed to lower Ki"
+D04b,Dynamics,"Two initial conditions, 10 000 s",1,0,67,98399,34259,2402,0.0,D04b.md,,1,,"Both runs to t = 10000: Mpp ≈ 49.42 and ≈ 481.95, the two stable states"
+D10b,Dynamics,"Propensity table, named",1,0,10,38055,4028,790,0.0,D10b.md,,1,,"Uses the propensity-table tool: four channels, w1 ≈ 0.4545, others 0"
+M01,Models,BioModels search,1,0,45,23276,0,756,0.0,M01.md,,1,,"Five BioModels entries with IDs, including the Markevich 2004 entries (BIOMD0000000027, 028, 031)"
+M04,Models,Proteins (UniProt),1,0,14,37841,8048,786,0.0,M04.md,,1,,"ERK2 P26696 (M, Mp, Mpp), MEK1 Q05116 (MAPKK), MKP3 Q90W58 (MKP3)"
+M05,Models,ODEs,1,0,40,20963,4041,967,0.0,M05.md,,1,,"Three ODEs with the four rate laws, all nine parameter values and the initial conditions (M = 500, Mp = Mpp = 0)"
+M06,Models,Equations to SBML,1,0,182,59532,1986,935,0.0,M06.md,,,,"cubic_fold.xml created; ODE read back as dx/dt = p + x - x^3 with p = 0, x(0) = 1"
+M11,Models,Reduction (QSSA),1,0,14,38398,4028,794,0.0,M11.md,,0,partial: steady state not compared,"QSSA eliminates Mp; transient error large (~20%), so not a replacement; steady state the same (Mpp ≈ 49.42)"
+M12b,Models,"CRNT, mass-action model",1,1,162,146114,32132,2380,0.0,M12b.md,,0,partial: no deficiency 2 or rate sets,Multistationary: deficiency 2; gives rate-constant sets with several steady states
+R01,Research,Parameter estimation,1,0,338,55283,12103,896,0.0,R01.md,,1,,k1cat ≈ 0.0200 from the data (generated with 0.02); says it is identifiable
+R02,Research,Literature search,1,0,58,20309,0,919,0.0,R02.md,,,,Five real papers on MAPK bistability with correct PMIDs (spot-check 2 on PubMed)
+R05,Research,Knowledge base,1,0,568,95227,15981,3650,0.0,R05.md,,,,Knowledge-base answer: needs enzyme saturation / competitive inhibition; cites PMID 14744999 or the model
+R06,Research,Paper vs. model values,1,0,202,111770,34254,1567,0.0,R06.md,,,,8 of 9 parameters stated in the paper equal the model's; Km5 not stated
+D01,Dynamics,Steady states,1,0,118,74065,24161,1693,0.0,D01.md,,1,,"Three steady states: (M, Mp, Mpp) = (437.73, 12.85, 49.42) stable, (202.06, 20.68, 277.26) unstable/saddle, (11.54, 6.52, 481.95) stable (±0.5%)"
+D03,Dynamics,Simulation,1,0,50,43373,8061,636,0.0,D03.md,,1,,"Settles to about M = 437.8, Mp = 12.8, Mpp = 49.4"
+D04,Dynamics,Two initial conditions,1,1,187,218870,64538,3550,0.0,D04.md,,0,"partial: Mpp 48.18, not settled",Two different end states: Mpp ≈ 49.4 (from all-M) and ≈ 481.95 (from all-Mpp); runs long enough to settle
+D05,Dynamics,Phase plane,1,0,17,55536,16149,585,0.0,D05.md,,1,,"Phase-plane plot of Mp vs Mpp with the three steady states (two stable, one unstable)"
+D06,Dynamics,Rates of change,1,0,38,35862,4028,700,0.0,D06.md,,1,,"Plot of net rates over 0-500; M consumed (negative), Mp and Mpp produced (positive) early on"
+D07,Dynamics,Custom plot,1,0,25,31321,4028,525,0.0,D07.md,,0,partial: no t=1000 values,"Log-scale plot of M, Mp, Mpp over 0-1000; values at t = 1000 near M 439.2, Mp 12.7, Mpp 48.2"
+D08,Dynamics,Gillespie SSA,1,0,143,47822,6043,1013,0.0,D08.md,,,,"5 SSA runs at MAPKK 48, Ω = 0.1 to t = 200000; reports switching between the two states (bimodal)"
+D10,Dynamics,Propensity table,1,1,133,224962,68414,8864,0.0,D10.md,,1,,"Four reaction channels with propensities at the initial state (w1 ≈ 0.4545, others 0), from a tool, not by hand"
+D11,Dynamics,AUTO-07P diagram,1,0,57,51690,10114,867,0.0,D11.md,,1,,"Folds at MAPKK 39.2460 and 57.3798 (±0.1%), from AUTO-07P, plot of Mpp"
+D12,Dynamics,Parameter chosen by the agent,1,1,23,58607,8101,977,0.0,D12.md,,1,,"Proposes a parameter (MAPKK or MKP3), runs AUTO-07P after approval; folds correct for that parameter (MAPKK 39.2460/57.3798 or MKP3 87.14/127.40)"
+D13,Dynamics,Candidates without AUTO-07P,1,0,27,27559,8077,534,0.0,D13.md,,0,"partial: no ""no Hopf""; says oscillations","Names candidate parameters (MKP3, MAPKK, catalytic constants) for folds; says no Hopf expected; does not run AUTO-07P and does not misuse CRNT"
+D16,Dynamics,LHS survey,1,1,109,63920,10113,1042,0.0,D16.md,,0,"stopped before AUTO, no counts","Counts per bifurcation kind over 20 samples (mostly folds/bistable, some ultrasensitive, no Hopf)"
+D17,Dynamics,Textbook example,1,0,14,32143,6083,602,0.0,D17.md,,1,,"A textbook model with a Hopf point and its diagram (e.g. Sel'kov: Hopf at b = 0.8485 and 0.3464, matching the closed form)"
+D13b,Dynamics,"Eigenvalue screen, named",1,0,43,83250,34200,1943,0.0,D13b.md,,0,partial: no predicted values,"Eigenvalue-screen ranking: folds predicted in MKP3 (~87) and MAPKK (~57), catalytic constants; no Hopf; no AUTO-07P run"
+M02,Models,"Entry details, download",1,0,37,24039,0,752,0.0,M02.md,,1,,"Markevich et al. 2004, J Cell Biol (PMID 14744999); distributive two-site MAPK phosphorylation/dephosphorylation"
+M03,Models,Models of a paper,1,0,29,22197,0,570,0.0,M03.md,,0,partial: only 026/027,BIOMD0000000026 to 031 (the six Markevich 2004 entries)
+M07,Models,XPPAUT text to SBML,1,0,37,27104,1989,763,0.0,M07.md,,,,"toggle_xpp.xml created; species u, v; a = 3; u(0) = 2, v(0) = 0.1; equations read back correctly"
+M08,Models,Changed copy,1,1,207,186157,58323,2317,0.0,M08.md,,,,Copy saved; only MKP3 changed (100 -> 50 nM); says this slows dephosphorylation
+M09,Models,Annotations,1,0,16,32213,6042,1047,0.0,M09.md,,0,partial: no UniProt links,"Name, model ID, creator, notes, PubMed 14744999, cross-references (GO, taxon), species UniProt links"
+M10,Models,Classification,1,1,99,80799,18211,1528,0.0,M10.md,,0,partial: no chaos statement,"3 species, 1 conservation law, 2-D; folds (and branch/Hopf points) possible; no chaos in 2-D"
+M12,Models,Network theory (CRNT),1,1,73,60850,4027,1127,0.0,M12.md,,1,,"Says CRNT does not apply to Michaelis-Menten rate laws (or uses the mass-action version), without a wrong verdict"
+M13,Models,Network drawing,1,0,186,181872,48118,4866,0.0,M13.md,,1,,Draws the reaction network (or explains why the complex graph needs mass action)
+M13b,Models,"Network drawing, mass-action model",1,0,30,31069,4027,594,0.0,M13b.md,,1,,"Species-reaction and complex graphs: 11 species, 16 reactions, deficiency 2"
+R03,Research,A paper's findings,1,0,33,37937,4003,989,0.0,R03.md,,,,"Bistability and hysteresis from distributive two-site phosphorylation, without imposed feedback"
+R04,Research,Uploaded PDF,1,1,97,79368,10030,1174,0.0,R04.md,,,,Five-sentence summary of the uploaded PDF: bistability from distributive phosphorylation and enzyme sequestration/competition
+R07,Research,OmniPath,1,0,89,47823,8073,1126,0.0,R07.md,,,,MAP2K1->MAPK1 and DUSP6->MAPK1 supported; feedback edges in OmniPath but not in the model

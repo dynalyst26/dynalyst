@@ -366,6 +366,9 @@ def with_overrides(model: dict, parameters: dict | None = None,
         model = {**model, "y0": {**model["y0"], **{
             k: relative_value(v, model["y0"][k]) for k, v in initial_conditions.items()}}}
     if parameters:
+        from dynalyst.analysis.conservation_parameters import apply_total_overrides
+        model, parameters, _ = apply_total_overrides(model, parameters)
+    if parameters:
         named = {k: canonical_param(model, k) for k in parameters}
         unknown = [k for k, c in named.items() if c is None]
         if unknown:
@@ -396,6 +399,18 @@ def resolve_model(model_name_or_path: str | None = None,
             model = model_from_sbml(str(path), allow_delay=allow_delay)
         return with_overrides(model, parameters, initial_conditions)
     if odes and (species or isinstance(odes, dict)):
+        totals = {k: v for k, v in (parameters or {}).items() if str(k).startswith("total_")}
+        rhs_text = " ".join(map(str, odes.values() if isinstance(odes, dict) else odes))
+        if totals and not any(re.search(rf"(?<!\w){re.escape(t)}(?!\w)", rhs_text) for t in totals):
+            # a conserved total given with typed equations sets the starting state's pool
+            from dynalyst.analysis.conservation_parameters import apply_total_overrides
+            rest = {k: v for k, v in parameters.items() if k not in totals}
+            model = model_from_odes(species, odes, rest, initial_conditions)
+            model, left, _ = apply_total_overrides(model, totals)
+            if left:
+                raise ValueError(f"parameters {sorted(left)} don't appear in any ODE and are "
+                                 "not conserved totals of this model.")
+            return model
         return model_from_odes(species, odes, parameters, initial_conditions)
     raise ValueError(
         "Provide either model_name_or_path (an SBML file) or odes (a "

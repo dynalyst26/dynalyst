@@ -122,6 +122,8 @@ python -c "import torch; print('Torch', torch.__version__, '| CUDA available:', 
 python -c "from jaxkineticmodel.load_sbml.sbml_model import SBMLModel; print('jaxkineticmodel import OK')"
 python -c "from dynalyst.auto_env import ensure_auto_env; ensure_auto_env(); import auto; print('AUTO-07p Python interface OK')"
 python -c "import dynalyst.agents.unified_agent; print('agents import OK')"
+python -c "import chromadb, sentence_transformers; print('knowledge base (chromadb) import OK')" \
+  || echo "WARNING: the knowledge base needs chromadb: pip install -e \".[rag]\""
 
 echo ""
 echo "== Setup complete =="

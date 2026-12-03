@@ -437,10 +437,23 @@ def claim_patterns(undecided=(), no_hopf=False, crnt_only=False) -> list:
     return pats
 
 
+# a value cut out of its sentence: "h = **", "h = .", "(x, y) = (, )", "about ."
+_HOLE = re.compile(r"(?:=|≈|~|\bis|\bat|\babout|\bof)\s*(?:\*\*|\$|_)*\s*(?:\*\*|\$|_)*\s*"
+                   r"(?=[,.;)\]]|$)|\(\s*,\s*\)|\[\s*,\s*\]", re.M)
+
+
+def holes(text: str) -> int:
+    return len(_HOLE.findall(text or ""))
+
+
 def keeps_content(old: str, new: str, wrong_numbers, evidence: list[float]) -> bool:
     """A rewritten paragraph keeps every plot and every number of the old one that the
-    results support (only the wrong ones may go). evidence: evidence_numbers(...)."""
+    results support (only the wrong ones may go), and cuts no value out of a sentence: a
+    rewrite that leaves "h = " or "(x, y) = (, )" is not taken (a value worked out by hand
+    is kept and marked instead). evidence: evidence_numbers(...)."""
     if any(img not in new for img in _IMAGE.findall(old or "")):
+        return False
+    if holes(new) > holes(old):
         return False
     have = [float(t) for t in re.findall(r"\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", normalise_numbers(new))]
     for tok in re.findall(r"\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", normalise_numbers(old or "")):

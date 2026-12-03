@@ -358,6 +358,82 @@ def _is_hopf(ev) -> bool:
     return hopf_pair(ev)
 
 
+def _unstable_count(ev):
+    """Eigenvalues with positive real part (None: unknown). The tolerance is relative to the
+    largest |eigenvalue|, so a near-zero eigenvalue at a fold does not flicker."""
+    if ev is None or not len(ev):
+        return None
+    ev = np.asarray(ev)
+    return int(np.sum(ev.real > 1e-7 * max(float(np.max(np.abs(ev))), 1e-12)))
+
+
+# how far one labelled point changes the number of unstable eigenvalues; nothing else
+# changes it (a complex pair turning real keeps it)
+_COUNT_STEP = {"LP": 1, "BP": 1, "HB": 2, "NS": 0}
+
+
+def _eigen_count_problems(counts, labels, near=2):
+    """Where the number of unstable eigenvalues along a branch does not fit its labelled points.
+    counts[j]: the number at point j (None: unknown); labels: [(index, type)]. The points within
+    `near` of a label or of either end are skipped (AUTO gives the label point the stability
+    before it); each
+    stretch of equal count is compared with the next. Returns [(j_before, j_after, count_before,
+    count_after, [types between])] for every change that the labels between cannot make: LP and
+    BP change the count by 1, HB by 2, NS by 0, and no label means no change."""
+    n = len(counts)
+    marks = sorted((i, t) for i, t in labels if 0 <= i < n and t in _COUNT_STEP)
+    # a branch's own ends too: a branch switched onto starts on a point labelled on another branch
+    skip = {k for i, _ in marks for k in range(i - near, i + near + 1)} | \
+        set(range(near + 1)) | set(range(n - near - 1, n))
+    runs = []       # [first, last, count]
+    for j, c in enumerate(counts):
+        if c is None or j in skip:
+            continue
+        if runs and runs[-1][2] == c and not any(runs[-1][1] < i < j for i, _ in marks):
+            runs[-1][1] = j
+        else:
+            runs.append([j, j, c])
+    out = []
+    for (_, e0, a), (s1, _, b) in zip(runs, runs[1:]):
+        between = [t for i, t in marks if e0 < i < s1]
+        reachable = {0}
+        for t in between:
+            reachable = {r + s for r in reachable for s in (_COUNT_STEP[t], -_COUNT_STEP[t])}
+        if b - a not in reachable:
+            out.append((e0, s1, a, b, between))
+    return out
+
+
+LOG_WIDEN_CAP = 2.0     # decades a log10 run is widened by on each side, at most
+
+
+def _widened_window(lo: float, hi: float, nonneg: bool, log: bool) -> tuple[float, float]:
+    """The second run's window: the range's own width on each side (at most LOG_WIDEN_CAP
+    decades in a log10 run). nonneg keeps it at or above 0 (a rate or an amount); a log10
+    window is never cut at 0, which there is p = 1, not p = 0."""
+    width = hi - lo
+    if log:
+        width = min(width, LOG_WIDEN_CAP)
+    low = lo - width
+    return (max(low, 0.0) if nonneg and not log and lo >= 0 else low), hi + width
+
+
+def _zero_ahead(dist, m, cap: float) -> bool:
+    """Whether min |Re eigenvalue| m, along the last points of a branch at distance dist from
+    the edge it stops at, heads for 0 within `cap` past that edge: a fold (m^2 falls linearly)
+    or a Hopf point (m falls linearly) just outside the range."""
+    dist, m = np.asarray(dist, float), np.asarray(m, float)
+    ok = np.isfinite(dist) & np.isfinite(m)
+    dist, m = dist[ok], m[ok]
+    if len(m) < 4 or np.ptp(dist) <= 0:
+        return False
+    for y in (m ** 2, m):
+        b, a = np.polyfit(dist, y, 1)       # y = a + b * dist; past the edge dist < 0
+        if a <= 0 or (b > 0 and a / b <= cap):
+            return True
+    return False
+
+
 def _onset_period(ev):
     """The period of the cycles born at a Hopf point, 2*pi/omega, omega the imaginary part of
     the complex pair nearest the imaginary axis; None without eigenvalues. The period further
@@ -996,8 +1072,30 @@ for br_idx, br in enumerate(combined):
 #    (Floquet multipliers) and every species over one period, so the caller can draw the
 #    max/min envelope of any species. A failure here never costs the steady-state result.
 out["periodic"] = []
-with open("result.json", "w") as f:     # the steady states are kept if the cycles run out of time
-    json.dump(out, f)
+
+
+def _save():
+    # written to a temporary file and renamed: a run stopped mid-write keeps the previous file
+    with open("result.json.tmp", "w") as f:
+        json.dump(out, f)
+    os.replace("result.json.tmp", "result.json")
+
+
+_save()     # the steady states are kept if the cycles run out of time
+
+
+def _stalled(cyc):
+    # a cycle branch that used all its steps while its parameter barely moved: over its last
+    # 20% of points (at least 50) the parameter covered under 1% of the run window. A long
+    # stretch, so a branch only slowing near a fold of cycles is not taken for stalled
+    win = CONFIG.get("window")
+    for pb in cyc:
+        p = np.asarray(pb.toarray(), dtype=float)[0]
+        p = p[np.isfinite(p)]
+        k = max(50, len(p) // 5)
+        if win and len(p) > k and np.ptp(p[-k:]) < 0.01 * abs(win[1] - win[0]):
+            return True
+    return False
 
 
 def _last_end(nmx):
@@ -1093,6 +1191,9 @@ if CONFIG.get("periodic"):
             if sp.get("type") == "HB" and sp.get("label") and not any(
                     abs(sp["parameter"] - h[2]) <= 1e-6 * max(abs(h[2]), 1e-12) for h in hopfs):
                 hopfs.append((tag, int(sp["label"]), float(sp["parameter"])))
+    win = CONFIG.get("hopf_window")     # only the Hopf points in the range drawn: none past it
+    if win:
+        hopfs = [h for h in hopfs if win[0] <= h[2] <= win[1]]
     out["hopf_not_followed"] = [h[2] for h in hopfs[5:]]
     for tag, lab, at in hopfs[:5]:
         try:
@@ -1110,7 +1211,11 @@ if CONFIG.get("periodic"):
                      DS=dsmax / 10, DSMAX=max(10 * dsmax, 0.1), IADS=1)
         cyc = safe_run(f"HB-{lab}-cycles", start, ISW=1, **steps)
         end = _last_end(nmx)
-        if end and end["point"] >= nmx:
+        if end and end["point"] >= nmx and _stalled(cyc):
+            # crawling on the spot: 4x the steps would only crawl longer (and can use up the
+            # whole time limit); the branch is kept as computed, with no end note
+            end["stalled"] = True
+        elif end and end["point"] >= nmx:
             # stopped at the step limit (a canard, a near-homoclinic branch): the same run once
             # more with 4x the steps; most branches end sooner and keep the short run
             if run_records and run_records[-1].get("tag") == f"HB-{lab}-cycles":
@@ -1140,9 +1245,9 @@ if CONFIG.get("periodic"):
             _keep_cycles(twice, f"{pd_type} LAB={pd_lab}",
                          {"hopf_parameter": at, ("pd_parameter" if pd_type == "PD" else "bp_parameter"): pd_at},
                          pd_end)
+        _save()     # this Hopf point's cycles are kept even if a later one runs out of time
 
-with open("result.json", "w") as f:
-    json.dump(out, f)
+_save()
 """
 
 
@@ -1418,10 +1523,22 @@ def _segment(xs, ys, requested, param_name, plot_state) -> dict | None:
             f"{plot_state}_range": [g(y.min()), g(y.max())], "n_points": int(keep.sum())}
 
 
-def _write_branch_csv(path, branch_rows, cycle_rows):
-    """Every computed point: the equilibrium branches, then the cycles (if any)."""
+def _write_branch_csv(path, branch_rows, cycle_rows, param_name=None, requested=None):
+    """Every computed point inside the requested range: the equilibrium branches, then the
+    cycles (if any). AUTO runs on past the range's ends (to MAPKK = -0.02 for a range of
+    100-150, to 1e-8 for [0.05, 50000]); those points are left out, so the file holds the
+    range it is named for. A log10_<p> run also gets the parameter's own value, p."""
     import csv
     rows = branch_rows + [{"branch": "cycle", **r} for r in cycle_rows]
+    if param_name and requested is not None:
+        lo, hi = float(requested[0]), float(requested[1])
+        pad = 1e-9 * max(1.0, abs(hi - lo))
+        rows = [r for r in rows if not isinstance(r.get(param_name), (int, float))
+                or lo - pad <= r[param_name] <= hi + pad]
+        if str(param_name).startswith("log10_"):
+            own = str(param_name)[len("log10_"):]
+            rows = [{**r, own: 10.0 ** r[param_name]} if isinstance(r.get(param_name), (int, float))
+                    and own not in r else r for r in rows]
     if not rows:
         return
     fields = list(dict.fromkeys(k for r in rows for k in r))
@@ -1570,6 +1687,13 @@ def _cycle_end(end, stop, diverged, last_p, requested, param_name) -> dict:
     tol = 1e-3 * (requested[1] - requested[0])
     if stop == "hopf":
         return {"branch_end": "hopf"}
+    if not requested[0] + tol < last_p < requested[1] - tol:
+        # past the range (a wider run window): whatever stopped it there, the range is covered
+        return {"branch_end": "range_end"}
+    if end and end.get("stalled"):
+        # crawling on the spot (e.g. towards a homoclinic orbit, which cycle continuation cannot
+        # pass): the branch is shown as computed, with no end note
+        return {}
     if diverged:
         cause = "diverged"
     elif stop == "zero_period":
@@ -1578,8 +1702,6 @@ def _cycle_end(end, stop, diverged, last_p, requested, param_name) -> dict:
         cause = "no_convergence"
     elif end and end.get("point", 0) >= end.get("nmx", float("inf")):
         cause = "step_limit"
-    elif not requested[0] + tol < last_p < requested[1] - tol:
-        return {"branch_end": "range_end"}
     else:
         cause = "unexplained"
     why = {"diverged": f"the continuation broke down ({diverged} later points were not finite numbers)",
@@ -2033,7 +2155,8 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
         # non-negative.
         lo, hi = min(param_min, param_start), max(param_max, param_start)
         width = hi - lo
-        extended = (max(lo - width, 0.0) if lo >= 0 else lo - width, hi + width)
+        # log10 values may be negative: 0 there is p = 1, not p = 0
+        extended = (max(lo - width, 0.0) if lo >= 0 and not log_of else lo - width, hi + width)
         param_min, param_max = extended
 
     try:
@@ -2111,34 +2234,27 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
         # equations, whose parameters may take any sign.
         from dynalyst.analysis.typed_equations import is_typed_file
         any_sign = is_typed_file(model.get("source_path") or "")
-        base_nmx = None
+        base_nmx = base_dsmax = None
         chase_edge = set()     # ends of the range a branch left while unstable
-        for attempt in range(2):
+        want_cycles = (not probe_only) and cycles
+        last_cfg = {}
+
+        def run_once(p_lo, p_hi, run_overrides, periodic):
+            """One AUTO run over [p_lo, p_hi]; cycles from the Hopf points inside the range
+            only when periodic."""
             work_dir = Path(tempfile.mkdtemp(prefix="auto_", dir=str(config.AUTO_WORK_DIR)))
             work_dirs.append(work_dir)
             analytic_jac = _write_equations_file(model, param_name, y_start, param_values,
                                                  work_dir / f"{label}.f90")
-            run_overrides = dict(overrides)
-            if attempt:
-                width = param_max - param_min
-                low = param_min - width
-                param_min = low if any_sign or param_min < 0 else max(low, 0.0)
-                param_max = param_max + width
-                extended = (param_min, param_max)
-                if nmx is None:
-                    run_overrides["nmx"] = base_nmx * 4
-                if dsmax is None and steps_ran_out(data, base_nmx):
-                    # a step counts the parameter and the states together: span/n_pts crawls
-                    # when the states are far larger than the range of a small parameter
-                    run_overrides["dsmax"] = max(param_max - param_min, float(np.max(np.abs(y_start)))) / n_pts
-            constants_used = _write_constants_file(model, param_name, param_min, param_max,
-                                                    work_dir / f"c.{label}", n_pts, run_overrides,
-                                                    analytic_jacobian=analytic_jac)
-            base_nmx = base_nmx or int(constants_used["nmx"])
+            used = _write_constants_file(model, param_name, p_lo, p_hi, work_dir / f"c.{label}",
+                                         n_pts, run_overrides, analytic_jacobian=analytic_jac)
             runner_cfg = {
                 "n_pts": int(n_pts),
-                # cycles from Hopf points: for the diagram, not for a window probe
-                "periodic": (not probe_only) and cycles,
+                "periodic": periodic,
+                "window": [float(p_lo), float(p_hi)],
+                # cycles only from Hopf points in the range drawn (a branch chased past an end
+                # is drawn there too: then every Hopf point of the window)
+                "hopf_window": None if chase_edge else [float(requested[0]), float(requested[1])],
                 "icp": auto_par_index(model["param_names"].index(param_name)),
                 # any other parameters: the Hopf run only needs a second free one
                 # (a one-parameter model: the next free slot, which no equation uses)
@@ -2148,22 +2264,102 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
                                      if not probe_only else [],
             }
             _write_lf(work_dir / "runner_config.json", json.dumps({
-                **runner_cfg, "nmx": int(constants_used["nmx"]),
-                "dsmax": float(constants_used["dsmax"])}))
-            data = _run_auto(work_dir, label, timeout_override=auto_timeout_seconds)
+                **runner_cfg, "nmx": int(used["nmx"]), "dsmax": float(used["dsmax"])}))
+            last_cfg.clear()
+            last_cfg.update(runner_cfg)    # the other-branch continuation reuses the last run's
+            return _run_auto(work_dir, label, timeout_override=auto_timeout_seconds), used
+
+        try:
+            _, jac_edge = _lambdify_model(model)
+        except Exception:
+            jac_edge = None
+
+        def fold_ahead(data) -> set:
+            """The ends a branch reaches while stable with min |Re eigenvalue| heading for 0 just
+            past them (within the widening cap): a fold or Hopf point outside the range that can
+            turn a branch back into it."""
+            if jac_edge is None:
+                return set()
+            names_all = [param_name, *model["param_names"], *reduced_state_names]
+            span = max(abs(requested[1] - requested[0]), 1e-6)
+            tol, cap = span * 1e-3, (min(span, LOG_WIDEN_CAP) if log_of else span)
+            sides = set()
+            for br in data.get("branches") or []:
+                names = _full_coordnames(br["coordnames"], names_all)
+                arr = np.array(br["data"])
+                if param_name not in names or arr.ndim != 2 or arr.shape[1] < 4:
+                    continue
+                p = arr[names.index(param_name)]
+                signs = np.asarray(_point_stability_signs(arr.shape[1], br["stability_segments"]))
+                for side, edge in (("lo", requested[0]), ("hi", requested[1])):
+                    hits = np.flatnonzero((signs > 0) & (np.abs(p - edge) < tol))
+                    if side in sides or not len(hits):
+                        continue
+                    j = int(hits[0])
+                    idx = range(j - 7, j + 1) if j >= 7 else range(j, min(arr.shape[1], j + 8))
+                    m = []
+                    for k in idx:
+                        try:
+                            J = np.array(jac_edge(*[arr[names.index(s)][k] for s in model["state_names"]],
+                                                  *[p[k] if q == param_name else param_values[q]
+                                                    for q in model["param_names"]]), dtype=float)
+                            m.append(float(np.min(np.abs(np.linalg.eigvals(J).real))))
+                        except Exception:
+                            m.append(np.nan)
+                    if _zero_ahead(np.abs(p[list(idx)] - edge), m, cap):
+                        sides.add(side)
+            return sides
+
+        ran_periodic = False
+        for attempt in range(2):
+            run_overrides = dict(overrides)
+            if attempt:
+                param_min, param_max = _widened_window(param_min, param_max,
+                                                       nonneg=not any_sign, log=bool(log_of))
+                extended = (param_min, param_max)
+                if nmx is None:
+                    run_overrides["nmx"] = base_nmx * 4
+                if dsmax is None and steps_ran_out(data, base_nmx):
+                    # a step counts the parameter and the states together: span/n_pts crawls
+                    # when the states are far larger than the range of a small parameter
+                    run_overrides["dsmax"] = max(param_max - param_min, float(np.max(np.abs(y_start)))) / n_pts
+                elif dsmax is None:     # the wider window keeps the first run's step size
+                    run_overrides["dsmax"] = base_dsmax
+            # the first run only decides the window: its cycles are computed once, in the
+            # window of the last run (cycles are the slow part)
+            periodic = want_cycles and attempt == 1
+            try:
+                data, constants_used = run_once(param_min, param_max, run_overrides, periodic)
+            except Exception:
+                if not attempt or not first[0]["branches"]:
+                    raise
+                # the wider run failed (e.g. diverged past the range): keep the first run's diagram
+                data, param_min, param_max, extended, constants_used, run_overrides = first
+                break
+            ran_periodic = periodic
+            base_nmx = base_nmx or int(constants_used["nmx"])
+            base_dsmax = base_dsmax or float(constants_used["dsmax"])
+            if not attempt:
+                first = (data, param_min, param_max, extended, constants_used, run_overrides)
             # A range covered with no fold can still hide one: on an S-curve the branch from the
-            # start runs past the range to its fold, and the part inside lies beyond that turn.
-            # Runs with cycles are not repeated for this: they are slow.
-            # A branch cut at an end while unstable is followed further even with cycles (slow,
-            # but the diagram must show the point that ends it).
+            # start runs past the range to its fold, and the part inside lies beyond that turn
+            # (runs with cycles are not widened for this). A branch cut at an end while unstable
+            # is followed further, and so is one cut while stable as it nears a fold or Hopf
+            # point just past that end.
             cut_unstable = unstable_at_edge(data) if not attempt else set()
             chase_edge |= cut_unstable
             look_further = not attempt and (
                 ((probe_only or not cycles)
                  and not any(sp.get("type") == "LP" for sp in data.get("special_points") or []))
-                or cut_unstable)
+                or cut_unstable or fold_ahead(data))
             if not data["branches"] or (covers_requested(data) and not look_further):
                 break
+        if want_cycles and not ran_periodic and data["branches"]:
+            # the window is settled: the same run once more, now with the cycles
+            try:
+                data, constants_used = run_once(param_min, param_max, run_overrides, True)
+            except Exception as e:      # the cycles are an addition: never cost the diagram
+                data = {**data, "errors": [*(data.get("errors") or []), f"cycle run failed: {e}"]}
     except Exception as e:
         # a missing program means AUTO cannot run here; a missing file of the run itself
         # (AUTO's fort.* in its work folder) is a failure of this run, not of the machine
@@ -2235,7 +2431,7 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
             data, model, param_name, param_values, requested, (param_min, param_max),
             dict(model_name_or_path=model_name_or_path, species=species, odes=odes,
                  parameters=parameters, initial_conditions=initial_conditions),
-            fixed_params, label, n_pts, run_overrides, runner_cfg, auto_timeout_seconds,
+            fixed_params, label, n_pts, run_overrides, last_cfg, auto_timeout_seconds,
             log_spaced=log_spaced, log_of=log_of)
 
     param_names = model["param_names"]
@@ -2345,6 +2541,7 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
     state_curves = []    # (xs, all states per point, signs): coexistence counted on whole states
     neutral_saddles = []  # points AUTO labelled HB whose eigenvalues show no Hopf pair
     stepped_over = []     # where a branch changes stability with no special point: one was missed
+    count_problems, count_checked = [], 0   # the unstable-eigenvalue count against the labels
     try:
         _, jac_red = _lambdify_model(model)
     except Exception:
@@ -2436,6 +2633,23 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
                          if 0 != signs[j - 1] != signs[j] != 0 and phys[j - 1] and phys[j]
                          and requested[0] <= xs[j] <= requested[1]
                          and not any(abs(k - j) <= 2 for k in sp_idx)]
+        if jac_red is not None:
+            # shortcut: eigenvalues of the continued model's Jacobian, not AUTO's own d.<tag>
+            # files (removed with the work folder); read those if the two ever disagree
+            def state_at(j):
+                return {s: float(arr[coordnames.index(s)][j]) for s in reduced_state_names if s in coordnames}
+            counts = [_unstable_count(eigs_at(state_at(j), float(xs[j]))) for j in range(n_points)]
+            labels = [(sp["index"], "NS" if sp["type"] == "HB" and sp["index"] < n_points
+                       and not _is_hopf(eigs_at(state_at(sp["index"]), float(xs[sp["index"]])))
+                       else sp["type"]) for sp in c["special_points"]]
+            count_checked += 1
+            for j0, j1, a, b, between in _eigen_count_problems(counts, labels):
+                if requested[0] <= xs[j0] <= requested[1] or requested[0] <= xs[j1] <= requested[1]:
+                    count_problems.append({
+                        "branch": branch_no, "between": [round(float(xs[j0]), 6), round(float(xs[j1]), 6)],
+                        **({"between_" + log_of: [float(f"{10 ** float(xs[j0]):.6g}"),
+                                                 float(f"{10 ** float(xs[j1]):.6g}")]} if log_of else {}),
+                        "unstable_eigenvalues": [a, b], "labelled_points_between": between})
         for j in range(n_points):
             branch_rows.append({
                 "branch": branch_no, param_name: float(xs[j]), plot_state: float(ys[j]),
@@ -2452,7 +2666,8 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
                             if phys[seg_start] else "Non-physical (a negative concentration)")
                 lbl = lbl_text if lbl_text not in legend_seen else None
                 legend_seen.add(lbl_text)
-                ax.plot(xs[seg_start:i], ys[seg_start:i],
+                stop = min(i + 1, n_points)     # up to the next stretch's first point: no gap
+                ax.plot(xs[seg_start:stop], ys[seg_start:stop],
                         color=(("0.45" if unknown else "black" if stable else "red")
                                if phys[seg_start] else "0.6"),
                         linestyle=(":" if unknown else "-") if phys[seg_start] else "--",
@@ -2694,6 +2909,7 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
             if inside else ax.set_xlim(*requested)
         ax.xaxis.set_major_locator(MultipleLocator(1))
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"$10^{{{v:g}}}$"))
+    if log_of or extended:
         if not (any_non_physical and physical_ys):
             # y from what is in view: a branch followed far past the window would squash it
             x0, x1 = ax.get_xlim()
@@ -2711,7 +2927,14 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
     shown = f"{log_of} (log scale)" if log_of else param_name
     ax.set_xlabel(shown, fontweight="bold", fontsize=14)
     ax.set_ylabel(plot_state, fontweight="bold", fontsize=14)
-    ax.set_title(f"{model['label']} -- bifurcation diagram ({log_of or param_name} sweep)")
+    _held = {k: v for k, v in fixed_params.items() if k != param_name
+             and _as_float(v) is not None
+             and _as_float(v) != _as_float(model["param_defaults"].get(k, v))}
+    _held_text = ", ".join(f"{k} = {_as_float(v):g}" for k, v in sorted(_held.items()))
+    # the values held fixed that differ from the model's own, on a second line: a diagram
+    # then says which total or enzyme level it was computed at
+    ax.set_title(f"{model['label']} -- bifurcation diagram ({log_of or param_name} sweep)"
+                 + (f"\n{_held_text[:110]}" if _held_text else ""), fontsize=11)
     ax.grid(True, alpha=0.35)
     ax.legend(loc="best", fontsize="small")
     for spine in ax.spines.values():
@@ -2744,7 +2967,7 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
     plt.close(fig)
     relative_plot_path = config.display_path(plot_path)
     data_path = plot_path.with_name(plot_path.stem + "_branches.csv")
-    _write_branch_csv(data_path, branch_rows, cycle_rows)
+    _write_branch_csv(data_path, branch_rows, cycle_rows, param_name, requested)
 
     # de-duplicate special points found from both forward/backward runs
     dedup = []
@@ -2837,6 +3060,14 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
                 "The steady state changes stability here with no special point found: AUTO stepped "
                 "over a bifurcation (e.g. a narrow fold pair or a Hopf point). A larger n_pts or a "
                 "narrower range around it finds it.")} if stepped_over else {}),
+        **({"eigenvalue_count_check": (
+            {"passed": True, "branches_checked": count_checked} if not count_problems else
+            {"passed": False, "branches_checked": count_checked, "problems": count_problems,
+             "note": ("Along these stretches the number of unstable eigenvalues changes in a way the "
+                      "labelled points between cannot make (LP and BP change it by 1, HB by 2, a "
+                      "neutral saddle by 0): a special point was missed or a stability label is "
+                      "wrong there. A larger n_pts or a narrower range around it shows which.")})}
+           if count_checked else {}),
         **({"cycles_not_followed_from": data["hopf_not_followed"], "cycles_not_followed_note": (
             "More Hopf points than the cycle continuation follows in one run (5): the cycles born "
             "at these were not computed. A diagram over a narrower range around them follows them.")}
@@ -2899,9 +3130,12 @@ def _run_single_bifurcation_analysis(model_name_or_path: str | None = None,
         "n_bifurcation_points": len(dedup),
         "classification": _classification(dedup, curves, param_name, plot_state,
                                           bool(reached_param_min and reached_param_max), tuple(requested),
-                                          state_curves=state_curves),
+                                          state_curves=state_curves, polish=_state_polisher(
+                                              model, param_name, param_values, reduced_state_names)),
         **_coexistence(state_curves or curves, dedup, param_name, requested,
-                       state_tol=1e-3 if state_curves else None),
+                       state_tol=1e-3 if state_curves else None,
+                       polish=_state_polisher(model, param_name, param_values,
+                                              reduced_state_names) if state_curves else None),
         # the numbers behind the plot: each stretch of one stability on each branch, in the
         # requested range (the full point list, equilibria and cycles, is in the CSV)
         "equilibrium_branches": branch_segments,
@@ -2955,16 +3189,130 @@ def _without_folds_on_branch_points(points, param_name, width) -> list:
         q["type"] == "BP" and same(p, q) for q in points))]
 
 
-def _coexistence(curves, points, param_name, requested, state_tol=None) -> dict:
+def _state_polisher(model, param_name, param_values, state_names):
+    """polish(x, state): Newton on f = 0 at parameter value x from an interpolated branch state;
+    the root when it converges to a stable, finite steady state, else None. Used to count
+    coexisting stable states on solved roots instead of interpolated copies, and to follow
+    two stable states across a gap between coexistence windows. None when the model cannot
+    be evaluated (the counts then fall back to the interpolated states)."""
+    try:
+        from dynalyst.analysis.steady_states import _lambdify_model
+        if list(state_names) != list(model["state_names"]):
+            return None
+        rhs_fn, jac_fn = _lambdify_model(model)
+        names_p = list(model["param_names"])
+        base = [param_values.get(q) for q in names_p]
+        if param_name not in names_p or any(v is None for i, v in enumerate(base)
+                                            if names_p[i] != param_name):
+            return None
+        k = names_p.index(param_name)
+    except Exception:
+        return None
+    cache = {}
+
+    def polish(x, y):
+        key = (round(float(x), 12), tuple(np.round(np.asarray(y, float), 9)))
+        if key in cache:
+            return cache[key]
+        vec = list(base); vec[k] = float(x)
+        z = np.array(y, dtype=float)
+        out = None
+        try:
+            with np.errstate(all="ignore"):
+                for _ in range(40):
+                    F = np.asarray(rhs_fn(*z, *vec), dtype=float)
+                    J = np.asarray(jac_fn(*z, *vec), dtype=float)
+                    if not (np.all(np.isfinite(F)) and np.all(np.isfinite(J))):
+                        break
+                    dz = np.linalg.solve(J, -F)
+                    z = z + dz
+                    if np.linalg.norm(dz) <= 1e-11 * (1.0 + np.linalg.norm(z)):
+                        J = np.asarray(jac_fn(*z, *vec), dtype=float)
+                        F = np.asarray(rhs_fn(*z, *vec), dtype=float)
+                        ev = np.linalg.eigvals(J)
+                        scale = 1.0 + float(np.max(np.abs(ev)))
+                        if (np.all(np.isfinite(z)) and float(np.max(np.abs(F))) <= 1e-8 * (
+                                1.0 + float(np.max(np.abs(J))) * (1.0 + float(np.max(np.abs(z)))))
+                                and float(np.max(ev.real)) < -1e-9 * scale):
+                            out = z
+                        break
+        except Exception:
+            out = None
+        cache[key] = out
+        return out
+    return polish
+
+
+def _follow_two_states(polish, x_from, x_to, states, steps=60):
+    """Do the stable states at x_from stay stable, distinct steady states all the way to x_to?
+    Natural-parameter continuation of each state with the polisher (small steps, Newton from
+    the previous root). True only when every state survives every step and none merge."""
+    if polish is None or len(states) < 2:
+        return False
+    cur = [np.asarray(s, float) for s in states]
+    for x in np.linspace(x_from, x_to, steps)[1:]:
+        nxt = []
+        for z in cur:
+            p = polish(float(x), z)
+            if p is None:
+                return False
+            nxt.append(p)
+        for i in range(len(nxt)):
+            for j in range(i + 1, len(nxt)):
+                sc = np.maximum(np.abs(nxt[i]), np.abs(nxt[j])) + 1e-12
+                if np.all(np.abs(nxt[i] - nxt[j]) <= 1e-4 * sc):
+                    return False
+        cur = nxt
+    return True
+
+
+def _stable_states_at(curves, x, polish, state_tol=1e-3):
+    """The distinct solved stable states at parameter x on the branches followed."""
+    found = []
+    for cx, cy, sg in curves:
+        cx, cy, sg = np.asarray(cx, float), np.asarray(cy, float), np.asarray(sg)
+        for i in range(cx.size - 1):
+            lo, hi = min(cx[i], cx[i + 1]), max(cx[i], cx[i + 1])
+            if sg[i] > 0 and sg[i + 1] > 0 and lo <= x <= hi and cx[i] != cx[i + 1]:
+                w = (x - cx[i]) / (cx[i + 1] - cx[i])
+                p = polish(float(x), cy[i] + w * (cy[i + 1] - cy[i]))
+                if p is not None and not any(
+                        np.all(np.abs(p - q) <= 1e-6 * (np.abs(q) + 1e-12)) for q in found):
+                    found.append(p)
+    return found
+
+
+def _coexistence(curves, points, param_name, requested, state_tol=None, polish=None) -> dict:
     """Where two or more stable steady states coexist, as windows in the parameter (from
     AUTO's own stability on the branches followed), so an answer states the window instead of
     guessing it from the special points. A window end within one grid step of a special point
     is that point's value; an end at the range's end says so."""
     from dynalyst.regime.taxonomy import coexistence_windows
     try:
-        windows = coexistence_windows(curves, within=tuple(requested), state_tol=state_tol)
+        windows = coexistence_windows(curves, within=tuple(requested), state_tol=state_tol,
+                                      polish=polish)
     except Exception:       # a summary must never cost the diagram
         return {}
+    # a gap between two windows can be a branch the continuation did not follow, not a
+    # monostable stretch: the two stable states at the end of one window are followed across
+    # the gap; when both survive to the next window, the windows are one
+    bridged = []
+    if polish is not None and len(windows) > 1:
+        merged = [dict(windows[0])]
+        for w in windows[1:]:
+            prev = merged[-1]
+            try:
+                states = _stable_states_at(curves, prev["to"], polish)
+                ok = len(states) >= 2 and _follow_two_states(polish, prev["to"], w["from"], states)
+            except Exception:
+                ok = False
+            if ok:
+                bridged.append((prev["to"], w["from"]))
+                prev["to"] = w["to"]
+                prev["stable_states"] = max(prev["stable_states"], w["stable_states"])
+            else:
+                merged.append(dict(w))
+        windows = merged
     if not windows:
         return {}
     step = 1.5 * (requested[1] - requested[0]) / 400
@@ -2991,10 +3339,19 @@ def _coexistence(curves, points, param_name, requested, state_tol=None) -> dict:
                            stable_states=max(out[-1]["stable_states"], row["stable_states"]))
             continue
         out.append(row)
-    return {"coexisting_stable_states": out, "coexisting_note": (
-        "Parameter windows where two or more stable steady states coexist on the branches "
-        "followed (AUTO's own stability). An end marked 'end of the range' may continue past it; "
-        "an end with no point named is accurate to within one grid step.")}
+    note = ("Parameter windows where two or more stable steady states coexist on the branches "
+            "followed (AUTO's own stability, each state solved exactly). An end marked 'end of "
+            "the range' may continue past it; an end with no point named is accurate to within "
+            "one grid step.")
+    if bridged:
+        note += (" Gaps at " + ", ".join(f"[{a:.6g}, {b:.6g}]" for a, b in bridged)
+                 + " were bridged: both stable states were followed across them, so there is no "
+                 "monostable gap there (a branch the continuation did not follow).")
+    elif len(out) > 1:
+        note += (" Between the windows only the branches followed were counted: a gap may be a "
+                 "branch the continuation did not follow. Do not report a monostable gap unless "
+                 "a steady-state search inside it finds one stable state.")
+    return {"coexisting_stable_states": out, "coexisting_note": note}
 
 
 def _refine_folds(points, model, param_name, param_values, reduced_state_names, window=None,
@@ -3070,13 +3427,14 @@ def _refine_folds(points, model, param_name, param_values, reduced_state_names, 
 
 
 def _classification(points, curves, param_name, plot_state, covered=True, within=None,
-                    state_curves=None):
+                    state_curves=None, polish=None):
     """The same labels the LHS scans use (regime/taxonomy.py), from AUTO's own
     stability: bistable only where two stable states coexist."""
     from dynalyst.regime.taxonomy import classify_diagram
     try:
         c = classify_diagram([p["type"] for p in points], curves, param_name, plot_state, covered=covered,
-                             within=within, state_curves=state_curves or None)
+                             within=within, state_curves=state_curves or None,
+                             polish=polish if state_curves else None)
     except Exception as e:      # a label must never cost the diagram
         return {"category": "unclassified", "reason": f"{type(e).__name__}: {e}"}
     ev = c["evidence"]
@@ -3340,9 +3698,18 @@ def run_bifurcation_analysis(model_name_or_path: str | None = None,
         return None if range_given else _log_window(value_of(p), top_meta, decades)
 
     attempts, chosen, window, found_at, log_run = [], None, None, [], False
+    given_log = False
     if param_name and not range_given and log_window(param_name):
         passes = []         # named parameter, no range: straight to the log window
         chosen, window, log_run = param_name, log_window(param_name), True
+    elif (range_given and param_name and param_min is not None and param_max is not None
+          and float(param_min) > 0 and float(param_max) / float(param_min) >= 1e3):
+        # a given range over three or more decades is drawn on a log axis, like the default
+        # window: two diagrams compared over the same range then share one axis type (a
+        # linear 0.05-50000 axis squashed the curve against its left edge)
+        passes = []
+        chosen, window, log_run = param_name, (float(param_min), float(param_max)), True
+        given_log = True
     elif range_given:
         passes = [] if param_name else [None]
     else:       # no parameter named: each candidate's log window; a named negative one: decades
@@ -3384,7 +3751,7 @@ def run_bifurcation_analysis(model_name_or_path: str | None = None,
         final.update(param_min=window[0], param_max=window[1], log_axis=log_run)
     result = json.loads(_run_single_bifurcation_analysis(**final))
     log_d = LOG_DECADES
-    if log_run and "error" not in result and not result.get("bifurcation_points"):
+    if log_run and not given_log and "error" not in result and not result.get("bifurcation_points"):
         # nothing in 10^-3 .. 10^3 (pitchfork_model: BP at 1300x the value): look wider once.
         # shortcut: only the chosen parameter is widened, not every candidate; loop candidates if that misses
         wide = log_window(chosen, LOG_WIDE_DECADES)
@@ -3396,7 +3763,11 @@ def run_bifurcation_analysis(model_name_or_path: str | None = None,
         result = _add_actual_values(result, chosen, f"log10_{chosen}")
     if base_model.get("caveats"):     # SBML features the reader did not apply: say so with the result
         result["model_caveats"] = base_model["caveats"]
-    if log_run:
+    if given_log:
+        result["range_selection"] = (
+            f"the range given, {window[0]:.4g} .. {window[1]:.4g}, used exactly; it spans three or "
+            "more decades, so it was continued in log10 and drawn on a log axis")
+    elif log_run:
         result["range_selection"] = (
             f"default window {window[0]:.4g} .. {window[1]:.4g} ({chosen} = {value_of(chosen):.4g} "
             f"times 10^-{log_d} .. 10^{log_d}"
@@ -3534,10 +3905,19 @@ def _add_actual_values(result: dict, p: str, q: str) -> dict:
                 elif k in (f"{q}_from", f"{q}_to"):
                     x[p + k[len(q):]] = act(v)
                 elif k in ("from_hopf_at", "from_period_doubling_at", "on_cycles_from_hopf_at",
-                           "reported_at"):
+                           "reported_at", "stopped_at"):
                     x[f"{k}_{p}"] = act(v)
             elif k in ("stable_cycles_over", "cycles_over", "cycles_of_unknown_stability_over") and v:
                 x[f"{k}_{p}"] = [pair(r) for r in v] if isinstance(v[0], (list, tuple)) else pair(v)
+            elif k == "branch_in_order" and isinstance(v, list):
+                # a cycle branch's stretches: from / to are log10 values here, so each gets
+                # the parameter's own value too (the clean view read 0.2617 for 1.827)
+                for r in v:
+                    if isinstance(r, dict):
+                        for e in ("from", "to"):
+                            if isinstance(r.get(e), (int, float)):
+                                r[f"{p}_{e}"] = act(r[e])
+                        r["from_to_are"] = q
             elif k in ("folds_of_cycles_at", "unlabelled_steady_state_changes_at",
                        "unlabelled_stability_changes_at", "also_reported_at") and isinstance(v, list):
                 x[f"{k}_{p}"] = [act(r) for r in v]

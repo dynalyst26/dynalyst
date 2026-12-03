@@ -37,3 +37,35 @@ def expose_totals(model):
             "param_symbols": list(model["param_symbols"]) + [sp.Symbol(n) for n in definitions],
             "param_defaults": {**model["param_defaults"], **{n:d["default"] for n,d in definitions.items()}},
             "param_kinds": {**model.get("param_kinds", {}), **{n:"conserved total" for n in definitions}}}
+
+
+def apply_total_overrides(model, values):
+    """Conserved totals (total_M, ...) given as parameters to a tool that takes parameters but
+    has no total parameter of its own (steady states, simulations): each total sets its pool
+    in the starting state, the pool's species scaled together so their ratio is kept (all of
+    it in the first species when the pool is empty). Returns (model, the other values,
+    {total: value applied}). Before this, run_bifurcation_analysis accepted total_M and these
+    tools rejected it, and the agent spent its calls on the errors."""
+    values = dict(values or {})
+    if not any(str(k).startswith("total_") for k in values) or model.get("conserved_totals"):
+        return model, values, {}
+    try:
+        exposed = expose_totals(model)
+    except Exception:
+        return model, values, {}
+    defs = exposed.get("conserved_totals") or {}
+    applied = {}
+    y0 = dict(model["y0"])
+    for name in [k for k in values if k in defs]:
+        from dynalyst.analysis.ode_model import relative_value
+        coeffs = {s: float(sp.Rational(c)) for s, c in defs[name]["coefficients"].items()}
+        current = sum(c * float(y0[s]) for s, c in coeffs.items())
+        target = relative_value(values.pop(name), current)
+        if current > 0:
+            for s_ in coeffs:
+                y0[s_] = float(y0[s_]) * target / current
+        else:
+            first = next(iter(coeffs))
+            y0[first] = target / coeffs[first]
+        applied[name] = target
+    return {**model, "y0": y0}, values, applied

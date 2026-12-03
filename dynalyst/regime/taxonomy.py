@@ -87,7 +87,7 @@ def point_counts(special):
     return counts
 
 
-def _stable_counts(curves, n_grid=200, within=None, state_tol=None):
+def _stable_counts(curves, n_grid=200, within=None, state_tol=None, polish=None):
     """(grid, number of distinct stable steady states at each grid value). curves are
     (xs, ys, signs) per branch, signs > 0 = stable (AUTO's own stability). States closer than
     1e-6 relative are one state (a branch continued forward and backward meets itself at its
@@ -95,7 +95,11 @@ def _stable_counts(curves, n_grid=200, within=None, state_tol=None):
     array per branch, and two states are one when every variable differs by at most state_tol
     of its scale (the same branch followed twice is interpolated at different points, so it
     never matches to 1e-6; comparing one plotted variable alone also merges distinct states
-    that share its value)."""
+    that share its value). polish(x, state) -> state or None: solves f = 0 at x from the
+    interpolated state and returns the root only when it is a stable steady state. Copies of
+    one branch traced from different seeds (or forward and backward) are interpolated at
+    different points and can differ by more than state_tol where the branch is steep; solved,
+    they are the same root, so they are counted once."""
     xs_all = np.concatenate([np.asarray(c[0], float) for c in curves if len(c[0])])         if curves else np.array([])
     if xs_all.size < 2:
         return np.array([]), []
@@ -124,8 +128,19 @@ def _stable_counts(curves, n_grid=200, within=None, state_tol=None):
         allv = [np.atleast_1d(v) for ys in found for v in ys]
         scale = np.max(np.abs(np.vstack(allv)), axis=0) + 1e-300 if allv else 1.0
     counts = []
-    for ys in found:
+    for g, ys in enumerate(found):
         distinct = []
+        if polish is not None and state_tol is not None:
+            solved = []
+            for y in ys:
+                p = polish(float(grid[g]), np.asarray(y, float))
+                solved.append((p, True) if p is not None else (np.asarray(y, float), False))
+            for y, exact in solved:
+                tol = 1e-6 if exact else state_tol
+                if not any(np.all(np.abs(y - d) <= tol * scale) for d, _ in distinct):
+                    distinct.append((y, exact))
+            counts.append(len(distinct))
+            continue
         for y in ys:
             if state_tol is None:
                 same = any(abs(y - d) <= 1e-6 * max(1.0, abs(y)) for d in distinct)
@@ -137,21 +152,21 @@ def _stable_counts(curves, n_grid=200, within=None, state_tol=None):
     return grid, counts
 
 
-def max_coexisting_stable(curves, n_grid=200, within=None, state_tol=None):
+def max_coexisting_stable(curves, n_grid=200, within=None, state_tol=None, polish=None):
     """The most stable steady states that coexist at one parameter value, and where (see
     _stable_counts). within: a retry can continue well past the range that was asked for."""
-    grid, counts = _stable_counts(curves, n_grid, within, state_tol)
+    grid, counts = _stable_counts(curves, n_grid, within, state_tol, polish)
     if not counts:
         return 0, None
     g = int(np.argmax(counts))
     return counts[g], float(grid[g])
 
 
-def coexistence_windows(curves, n_grid=400, within=None, state_tol=None):
+def coexistence_windows(curves, n_grid=400, within=None, state_tol=None, polish=None):
     """The parameter windows where two or more stable steady states coexist: a list of
     {"from", "to", "stable_states"} (the most coexisting in the window), to within one grid
     step of (within or the branches' span) / n_grid."""
-    grid, counts = _stable_counts(curves, n_grid, within, state_tol)
+    grid, counts = _stable_counts(curves, n_grid, within, state_tol, polish)
     windows, current = [], None
     for x, k in zip(grid, counts):
         if k >= 2:
@@ -168,9 +183,23 @@ def coexistence_windows(curves, n_grid=400, within=None, state_tol=None):
     return [w for w in windows if w["to"] > w["from"]]
 
 
+def s_shaped(curves):
+    """True when one branch turns back twice in the parameter (x goes up, down, up or the
+    reverse): between its two turning points three steady states coexist."""
+    for c in curves or []:
+        x = np.asarray(c[0], float)
+        if x.size < 5:
+            continue
+        d = np.sign(np.diff(x))
+        d = d[d != 0]
+        if d.size and np.count_nonzero(d[1:] != d[:-1]) >= 2:
+            return True
+    return False
+
+
 def classify_diagram(types, curves=None, bif_param=None, y_species=None,
                      ultrasensitive_threshold=ULTRASENSITIVE_THRESHOLD, covered=True, within=None,
-                     state_curves=None, state_tol=1e-3):
+                     state_curves=None, state_tol=1e-3, polish=None):
     """One labeller for any AUTO result (a single diagram or an LHS sample).
     types: the special-point types found (LP / BP / HB ...); curves: optional
     (xs, ys, signs) per branch. With curves, 'bistable' means two stable steady
@@ -184,7 +213,8 @@ def classify_diagram(types, curves=None, bif_param=None, y_species=None,
         if t in n:
             n[t] += 1
     # state_curves (all state variables per point): coexistence judged on whole states
-    coexist, at = (max_coexisting_stable(state_curves, within=within, state_tol=state_tol)
+    coexist, at = (max_coexisting_stable(state_curves, within=within, state_tol=state_tol,
+                                         polish=polish)
                    if state_curves else
                    max_coexisting_stable(curves, within=within) if curves else (None, None))
     evidence = {'counts': n}
@@ -196,6 +226,16 @@ def classify_diagram(types, curves=None, bif_param=None, y_species=None,
         elif n['LP'] >= 2:
             evidence['note'] = ('two folds were detected; stable coexistence was not '
                                 'demonstrated on the sampled branches')
+            if curves and s_shaped(curves):
+                # an S-shaped branch has three steady states between its folds: this is NOT
+                # evidence against bistability, only a missing stability confirmation
+                evidence['s_shaped'] = True
+                evidence['note'] = ('two folds on one S-shaped branch: three steady states '
+                                    'coexist between the folds. Two stable ones were not '
+                                    'confirmed from the stability recorded on the branches '
+                                    'followed, so this is NOT a finding of "no bistability": '
+                                    'check the states between the folds (find_steady_states) '
+                                    'before calling it monostable')
     else:
         evidence['note'] = 'stability/coexistence evidence unavailable'
     if n['BP'] >= 1:

@@ -224,13 +224,14 @@ def _plot(names, edges, self_reg, title, path):
     import matplotlib.pyplot as plt
     import networkx as nx
     from matplotlib.patches import FancyArrowPatch
+    from matplotlib.transforms import offset_copy
     g = nx.DiGraph()
     g.add_nodes_from(names)
     g.add_edges_from((e["source"], e["target"]) for e in edges)
     pos = (nx.circular_layout(g) if len(names) <= 8
            else nx.spring_layout(g, seed=1, k=1.5 / np.sqrt(len(names))))
     n = len(names)
-    fig, ax = plt.subplots(figsize=(min(4 + 0.9 * n, 14), min(4 + 0.8 * n, 12)))
+    fig, ax = plt.subplots(figsize=(min(max(6, 4 + 0.9 * n), 14), min(4 + 0.8 * n, 12)))
     w = np.array([abs(e["weight"]) for e in edges]) if edges else np.array([1.0])
     wmax = float(np.max(w)) if w.size and np.max(w) > 0 else 1.0
     for e in edges:
@@ -249,8 +250,28 @@ def _plot(names, edges, self_reg, title, path):
                    edgecolors="tab:red" if reg < 0 else "tab:green" if reg > 0 else "grey",
                    linewidths=2.2)
         ax.text(x, y, s, ha="center", va="center", fontsize=9, zorder=4)
-    ax.set_title(title + "\ngreen arrow: activation (J_ij > 0)   red bar: inhibition (J_ij < 0)"
-                 "   width: |r_ij|   node ring: sign of J_ii", fontsize=9)
+    # self-regulation J_ii as a loop with its value: in a one-variable model it is the whole network
+    scale = max([abs(v) for v in self_reg.values()] + [abs(e["J"]) for e in edges] + [1e-300])
+    cx, cy = np.mean([pos[s] for s in names], axis=0)
+    for s in names:
+        reg = self_reg.get(s, 0.0)
+        if abs(reg) <= 1e-9 * scale:
+            continue
+        x, y = pos[s]
+        # the loop points away from the middle of the layout (up when the node is the middle)
+        th = np.arctan2(y - cy, x - cx) if np.hypot(x - cx, y - cy) > 1e-9 else np.pi / 2
+        end, start = (offset_copy(ax.transData, fig=fig, units="points",
+                                  x=17 * np.cos(th + d), y=17 * np.sin(th + d)) for d in (-0.6, 0.6))
+        ax.annotate("", xy=(x, y), xycoords=end, xytext=(x, y), textcoords=start, zorder=2,
+                    arrowprops=dict(arrowstyle="-|>" if reg > 0 else "|-|,widthA=0,widthB=0.35",
+                                    mutation_scale=12, lw=1.8, shrinkA=0, shrinkB=0,
+                                    color="tab:green" if reg > 0 else "tab:red",
+                                    connectionstyle="arc3,rad=-2.2"))
+        ax.annotate(f"{reg:.3g}", xy=(x, y), xytext=(48 * np.cos(th), 48 * np.sin(th)),
+                    textcoords="offset points", ha="center", va="center", fontsize=8)
+    ax.set_title(title + "\ngreen arrow: activation ($J_{ij} > 0$)   red bar: inhibition ($J_{ij} < 0$)"
+                 "\nwidth: $|r_{ij}| = |J_{ij}/J_{ii}|$   loop and node ring: sign of $J_{ii}$ "
+                 "(value at the loop)", fontsize=9)
     ax.axis("off")
     ax.set_aspect("equal")
     ax.margins(0.2)
@@ -378,6 +399,10 @@ def jacobian_network(model_name_or_path: str | None = None, species: list | None
                  "jacobian": J.tolist() if len(names) <= 25 else "see CSV",
                  "network_plot": config.display_path(png),
                  "jacobian_csv": config.display_path(d / f"jacobian_{tag}.csv")}
+        if n_laws:
+            red = _reduced_diagonal(model, values, dict(zip(names, [float(v) for v in y])))
+            if red:
+                entry["reduced_self_regulation"] = red
         if Jp_num is not None:
             entry["parameter_jacobian"] = _sensitivities(Jp_num, y, J, P, names, laws)
         if resid > 1e-6 * (1 + float(np.max(np.abs(y)))):
@@ -412,7 +437,34 @@ def jacobian_network(model_name_or_path: str | None = None, species: list | None
         out["parameters_changed"] = {k: {"model_value": a, "used": b} for k, (a, b) in changed.items()}
     if none_stable_note:
         out["note"] = none_stable_note
+    if n_laws:
+        flips = sorted({n for r in results for n, v in (r.get("reduced_self_regulation") or {}).items()
+                        if any(np.sign(v) != np.sign((q.get("reduced_self_regulation") or {}).get(n, v))
+                               for q in results)})
+        out["conservation_caveat"] = (
+            f"The model has {n_laws} conserved total(s), so this full Jacobian is singular and its "
+            "entries depend on which coordinates are kept: in the independent (reduced) "
+            "coordinates, reduced_self_regulation per state, the network can differ. "
+            + (f"There the self-regulation of {', '.join(flips)} changes sign between states, so "
+               "'the same network at every state' does not hold in those coordinates."
+               if flips else "In the reduced coordinates the self-regulation signs agree "
+               "between states."))
     return json.dumps(out, indent=2, default=float)
+
+
+def _reduced_diagonal(model, values, state):
+    """Diagonal of the Jacobian in the independent coordinates (conserved totals eliminated),
+    at one steady state: {species kept: d f_i / d x_i}."""
+    try:
+        from dynalyst.analysis.steady_states import conservation_reduce, _lambdify_model
+        red = conservation_reduce({**model, "param_defaults": dict(values)})
+        _, jac = _lambdify_model(red)
+        y = [state[n] for n in red["state_names"]]
+        pv = [red["param_defaults"][p] for p in red["param_names"]]
+        J = np.array(jac(*y, *pv), dtype=float)
+        return {n: float(J[i, i]) for i, n in enumerate(red["state_names"])}
+    except Exception:
+        return None
 
 
 def _sensitivities(Jp_num, y, J, P, names, conservation_laws=()):
