@@ -1,0 +1,2893 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level2/version4" level="2" version="4">
+  <model>
+    <listOfCompartments>
+      <compartment id="compartment" spatialDimensions="3" size="1" constant="true"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="Mpp" compartment="compartment" initialAmount="0" substanceUnits="mole" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="Km1" value="50" constant="true"/>
+      <parameter id="Km2" value="500" constant="true"/>
+      <parameter id="Km3" value="22" constant="true"/>
+      <parameter id="Km4" value="18" constant="true"/>
+      <parameter id="Km5" value="78" constant="true"/>
+      <parameter id="MAPKK" value="50" constant="true"/>
+      <parameter id="MKP3" value="100" constant="true"/>
+      <parameter id="k1cat" value="0.01" constant="true"/>
+      <parameter id="k2cat" value="15" constant="true"/>
+      <parameter id="k3cat" value="0.084" constant="true"/>
+      <parameter id="k4cat" value="0.06" constant="true"/>
+    </listOfParameters>
+    <listOfReactions>
+      <reaction id="dMpp_dt" reversible="false">
+        <listOfProducts>
+          <speciesReference species="Mpp" stoichiometry="1"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <plus/>
+              <apply>
+                <times/>
+                <cn type="integer"> -1 </cn>
+                <ci> MKP3 </ci>
+                <ci> Mpp </ci>
+                <ci> k3cat </ci>
+                <apply>
+                  <power/>
+                  <ci> Km3 </ci>
+                  <cn type="integer"> -1 </cn>
+                </apply>
+                <apply>
+                  <power/>
+                  <apply>
+                    <plus/>
+                    <cn type="integer"> 1 </cn>
+                    <apply>
+                      <times/>
+                      <ci> Mpp </ci>
+                      <apply>
+                        <power/>
+                        <ci> Km3 </ci>
+                        <cn type="integer"> -1 </cn>
+                      </apply>
+                    </apply>
+                    <apply>
+                      <times/>
+                      <apply>
+                        <power/>
+                        <ci> Km5 </ci>
+                        <cn type="integer"> -1 </cn>
+                      </apply>
+                      <apply>
+                        <plus/>
+                        <cn> 500 </cn>
+                        <apply>
+                          <times/>
+                          <cn> -1 </cn>
+                          <ci> Mpp </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn type="integer"> -1 </cn>
+                          <apply>
+                            <power/>
+                            <apply>
+                              <plus/>
+                              <apply>
+                                <times/>
+                                <cn> 2 </cn>
+                                <ci> Km1 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km4 </ci>
+                                <ci> MAPKK </ci>
+                                <ci> k2cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> 2 </cn>
+                                <ci> Km2 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km4 </ci>
+                                <ci> MAPKK </ci>
+                                <ci> k1cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> 2 </cn>
+                                <ci> Km2 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km5 </ci>
+                                <ci> MKP3 </ci>
+                                <ci> k4cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> -2 </cn>
+                                <ci> Km1 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km5 </ci>
+                                <ci> MAPKK </ci>
+                                <ci> k2cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> -2 </cn>
+                                <ci> Km1 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km5 </ci>
+                                <ci> MKP3 </ci>
+                                <ci> k4cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> -2 </cn>
+                                <ci> Km2 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km5 </ci>
+                                <ci> MAPKK </ci>
+                                <ci> k1cat </ci>
+                              </apply>
+                            </apply>
+                            <cn type="integer"> -1 </cn>
+                          </apply>
+                          <apply>
+                            <plus/>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <apply>
+                                <power/>
+                                <apply>
+                                  <plus/>
+                                  <apply>
+                                    <power/>
+                                    <apply>
+                                      <plus/>
+                                      <apply>
+                                        <times/>
+                                        <cn> 500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -500 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1000 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k3cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 2 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k3cat </ci>
+                                      </apply>
+                                    </apply>
+                                    <cn type="integer"> 2 </cn>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <apply>
+                                      <plus/>
+                                      <apply>
+                                        <times/>
+                                        <cn> 4 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 4 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 4 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -4 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -4 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -4 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                    </apply>
+                                    <apply>
+                                      <plus/>
+                                      <apply>
+                                        <times/>
+                                        <cn> 250000 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                        <apply>
+                                          <power/>
+                                          <ci> Mpp </ci>
+                                          <cn type="integer"> 2 </cn>
+                                        </apply>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k3cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                        <apply>
+                                          <power/>
+                                          <ci> Mpp </ci>
+                                          <cn type="integer"> 2 </cn>
+                                        </apply>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k3cat </ci>
+                                        <apply>
+                                          <power/>
+                                          <ci> Mpp </ci>
+                                          <cn type="integer"> 2 </cn>
+                                        </apply>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1000 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k3cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                    </apply>
+                                  </apply>
+                                </apply>
+                                <cn type="rational"> 1 <sep/> 2 </cn>
+                              </apply>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 500 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1000 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k3cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k3cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -2 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                          </apply>
+                        </apply>
+                      </apply>
+                    </apply>
+                    <apply>
+                      <times/>
+                      <apply>
+                        <power/>
+                        <ci> Km4 </ci>
+                        <cn type="integer"> -1 </cn>
+                      </apply>
+                      <apply>
+                        <power/>
+                        <apply>
+                          <plus/>
+                          <apply>
+                            <times/>
+                            <cn> 2 </cn>
+                            <ci> Km1 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km4 </ci>
+                            <ci> MAPKK </ci>
+                            <ci> k2cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> 2 </cn>
+                            <ci> Km2 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km4 </ci>
+                            <ci> MAPKK </ci>
+                            <ci> k1cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> 2 </cn>
+                            <ci> Km2 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km5 </ci>
+                            <ci> MKP3 </ci>
+                            <ci> k4cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> -2 </cn>
+                            <ci> Km1 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km5 </ci>
+                            <ci> MAPKK </ci>
+                            <ci> k2cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> -2 </cn>
+                            <ci> Km1 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km5 </ci>
+                            <ci> MKP3 </ci>
+                            <ci> k4cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> -2 </cn>
+                            <ci> Km2 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km5 </ci>
+                            <ci> MAPKK </ci>
+                            <ci> k1cat </ci>
+                          </apply>
+                        </apply>
+                        <cn type="integer"> -1 </cn>
+                      </apply>
+                      <apply>
+                        <plus/>
+                        <apply>
+                          <times/>
+                          <cn type="integer"> -1 </cn>
+                          <apply>
+                            <power/>
+                            <apply>
+                              <plus/>
+                              <apply>
+                                <power/>
+                                <apply>
+                                  <plus/>
+                                  <apply>
+                                    <times/>
+                                    <cn> 500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -500 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1000 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k3cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 2 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k3cat </ci>
+                                  </apply>
+                                </apply>
+                                <cn type="integer"> 2 </cn>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <apply>
+                                  <plus/>
+                                  <apply>
+                                    <times/>
+                                    <cn> 4 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 4 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 4 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -4 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -4 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -4 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                </apply>
+                                <apply>
+                                  <plus/>
+                                  <apply>
+                                    <times/>
+                                    <cn> 250000 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                    <apply>
+                                      <power/>
+                                      <ci> Mpp </ci>
+                                      <cn type="integer"> 2 </cn>
+                                    </apply>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k3cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                    <apply>
+                                      <power/>
+                                      <ci> Mpp </ci>
+                                      <cn type="integer"> 2 </cn>
+                                    </apply>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k3cat </ci>
+                                    <apply>
+                                      <power/>
+                                      <ci> Mpp </ci>
+                                      <cn type="integer"> 2 </cn>
+                                    </apply>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1000 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k3cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                </apply>
+                              </apply>
+                            </apply>
+                            <cn type="rational"> 1 <sep/> 2 </cn>
+                          </apply>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 500 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k2cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 500 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> k4cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1000 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -500 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> k4cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k2cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k2cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> Mpp </ci>
+                          <ci> k3cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k2cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> Mpp </ci>
+                          <ci> k3cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> Mpp </ci>
+                          <ci> k4cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -2 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                      </apply>
+                    </apply>
+                  </apply>
+                  <cn type="integer"> -1 </cn>
+                </apply>
+              </apply>
+              <apply>
+                <times/>
+                <ci> MAPKK </ci>
+                <ci> k2cat </ci>
+                <apply>
+                  <power/>
+                  <ci> Km2 </ci>
+                  <cn type="integer"> -1 </cn>
+                </apply>
+                <apply>
+                  <power/>
+                  <apply>
+                    <plus/>
+                    <cn type="integer"> 1 </cn>
+                    <apply>
+                      <times/>
+                      <apply>
+                        <power/>
+                        <ci> Km1 </ci>
+                        <cn type="integer"> -1 </cn>
+                      </apply>
+                      <apply>
+                        <plus/>
+                        <cn> 500 </cn>
+                        <apply>
+                          <times/>
+                          <cn> -1 </cn>
+                          <ci> Mpp </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn type="integer"> -1 </cn>
+                          <apply>
+                            <power/>
+                            <apply>
+                              <plus/>
+                              <apply>
+                                <times/>
+                                <cn> 2 </cn>
+                                <ci> Km1 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km4 </ci>
+                                <ci> MAPKK </ci>
+                                <ci> k2cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> 2 </cn>
+                                <ci> Km2 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km4 </ci>
+                                <ci> MAPKK </ci>
+                                <ci> k1cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> 2 </cn>
+                                <ci> Km2 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km5 </ci>
+                                <ci> MKP3 </ci>
+                                <ci> k4cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> -2 </cn>
+                                <ci> Km1 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km5 </ci>
+                                <ci> MAPKK </ci>
+                                <ci> k2cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> -2 </cn>
+                                <ci> Km1 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km5 </ci>
+                                <ci> MKP3 </ci>
+                                <ci> k4cat </ci>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <cn> -2 </cn>
+                                <ci> Km2 </ci>
+                                <ci> Km3 </ci>
+                                <ci> Km5 </ci>
+                                <ci> MAPKK </ci>
+                                <ci> k1cat </ci>
+                              </apply>
+                            </apply>
+                            <cn type="integer"> -1 </cn>
+                          </apply>
+                          <apply>
+                            <plus/>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <apply>
+                                <power/>
+                                <apply>
+                                  <plus/>
+                                  <apply>
+                                    <power/>
+                                    <apply>
+                                      <plus/>
+                                      <apply>
+                                        <times/>
+                                        <cn> 500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -500 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1000 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k3cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 2 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k3cat </ci>
+                                      </apply>
+                                    </apply>
+                                    <cn type="integer"> 2 </cn>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <apply>
+                                      <plus/>
+                                      <apply>
+                                        <times/>
+                                        <cn> 4 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 4 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 4 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -4 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k2cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -4 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -4 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k4cat </ci>
+                                      </apply>
+                                    </apply>
+                                    <apply>
+                                      <plus/>
+                                      <apply>
+                                        <times/>
+                                        <cn> 250000 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                        <apply>
+                                          <power/>
+                                          <ci> Mpp </ci>
+                                          <cn type="integer"> 2 </cn>
+                                        </apply>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 500 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k3cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> k1cat </ci>
+                                        <apply>
+                                          <power/>
+                                          <ci> Mpp </ci>
+                                          <cn type="integer"> 2 </cn>
+                                        </apply>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> k3cat </ci>
+                                        <apply>
+                                          <power/>
+                                          <ci> Mpp </ci>
+                                          <cn type="integer"> 2 </cn>
+                                        </apply>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1000 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> 1 </cn>
+                                        <ci> Km1 </ci>
+                                        <ci> Km2 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MKP3 </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k3cat </ci>
+                                      </apply>
+                                      <apply>
+                                        <times/>
+                                        <cn> -1 </cn>
+                                        <ci> Km2 </ci>
+                                        <ci> Km3 </ci>
+                                        <ci> Km4 </ci>
+                                        <ci> Km5 </ci>
+                                        <ci> MAPKK </ci>
+                                        <ci> Mpp </ci>
+                                        <ci> k1cat </ci>
+                                      </apply>
+                                    </apply>
+                                  </apply>
+                                </apply>
+                                <cn type="rational"> 1 <sep/> 2 </cn>
+                              </apply>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 500 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1000 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k3cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k3cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -2 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                          </apply>
+                        </apply>
+                      </apply>
+                    </apply>
+                    <apply>
+                      <times/>
+                      <apply>
+                        <power/>
+                        <ci> Km2 </ci>
+                        <cn type="integer"> -1 </cn>
+                      </apply>
+                      <apply>
+                        <power/>
+                        <apply>
+                          <plus/>
+                          <apply>
+                            <times/>
+                            <cn> 2 </cn>
+                            <ci> Km1 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km4 </ci>
+                            <ci> MAPKK </ci>
+                            <ci> k2cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> 2 </cn>
+                            <ci> Km2 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km4 </ci>
+                            <ci> MAPKK </ci>
+                            <ci> k1cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> 2 </cn>
+                            <ci> Km2 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km5 </ci>
+                            <ci> MKP3 </ci>
+                            <ci> k4cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> -2 </cn>
+                            <ci> Km1 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km5 </ci>
+                            <ci> MAPKK </ci>
+                            <ci> k2cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> -2 </cn>
+                            <ci> Km1 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km5 </ci>
+                            <ci> MKP3 </ci>
+                            <ci> k4cat </ci>
+                          </apply>
+                          <apply>
+                            <times/>
+                            <cn> -2 </cn>
+                            <ci> Km2 </ci>
+                            <ci> Km3 </ci>
+                            <ci> Km5 </ci>
+                            <ci> MAPKK </ci>
+                            <ci> k1cat </ci>
+                          </apply>
+                        </apply>
+                        <cn type="integer"> -1 </cn>
+                      </apply>
+                      <apply>
+                        <plus/>
+                        <apply>
+                          <times/>
+                          <cn type="integer"> -1 </cn>
+                          <apply>
+                            <power/>
+                            <apply>
+                              <plus/>
+                              <apply>
+                                <power/>
+                                <apply>
+                                  <plus/>
+                                  <apply>
+                                    <times/>
+                                    <cn> 500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -500 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1000 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k3cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 2 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k3cat </ci>
+                                  </apply>
+                                </apply>
+                                <cn type="integer"> 2 </cn>
+                              </apply>
+                              <apply>
+                                <times/>
+                                <apply>
+                                  <plus/>
+                                  <apply>
+                                    <times/>
+                                    <cn> 4 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 4 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 4 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -4 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k2cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -4 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -4 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k4cat </ci>
+                                  </apply>
+                                </apply>
+                                <apply>
+                                  <plus/>
+                                  <apply>
+                                    <times/>
+                                    <cn> 250000 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                    <apply>
+                                      <power/>
+                                      <ci> Mpp </ci>
+                                      <cn type="integer"> 2 </cn>
+                                    </apply>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 500 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k3cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> k1cat </ci>
+                                    <apply>
+                                      <power/>
+                                      <ci> Mpp </ci>
+                                      <cn type="integer"> 2 </cn>
+                                    </apply>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> k3cat </ci>
+                                    <apply>
+                                      <power/>
+                                      <ci> Mpp </ci>
+                                      <cn type="integer"> 2 </cn>
+                                    </apply>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1000 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> 1 </cn>
+                                    <ci> Km1 </ci>
+                                    <ci> Km2 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MKP3 </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k3cat </ci>
+                                  </apply>
+                                  <apply>
+                                    <times/>
+                                    <cn> -1 </cn>
+                                    <ci> Km2 </ci>
+                                    <ci> Km3 </ci>
+                                    <ci> Km4 </ci>
+                                    <ci> Km5 </ci>
+                                    <ci> MAPKK </ci>
+                                    <ci> Mpp </ci>
+                                    <ci> k1cat </ci>
+                                  </apply>
+                                </apply>
+                              </apply>
+                            </apply>
+                            <cn type="rational"> 1 <sep/> 2 </cn>
+                          </apply>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 500 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k2cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 500 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> k4cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1000 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -500 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> k4cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k2cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k2cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> 1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> Mpp </ci>
+                          <ci> k3cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k2cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -1 </cn>
+                          <ci> Km1 </ci>
+                          <ci> Km4 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> Mpp </ci>
+                          <ci> k3cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -1 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km5 </ci>
+                          <ci> MKP3 </ci>
+                          <ci> Mpp </ci>
+                          <ci> k4cat </ci>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <cn> -2 </cn>
+                          <ci> Km2 </ci>
+                          <ci> Km3 </ci>
+                          <ci> Km4 </ci>
+                          <ci> MAPKK </ci>
+                          <ci> Mpp </ci>
+                          <ci> k1cat </ci>
+                        </apply>
+                      </apply>
+                    </apply>
+                  </apply>
+                  <cn type="integer"> -1 </cn>
+                </apply>
+                <apply>
+                  <power/>
+                  <apply>
+                    <plus/>
+                    <apply>
+                      <times/>
+                      <cn> 2 </cn>
+                      <ci> Km1 </ci>
+                      <ci> Km3 </ci>
+                      <ci> Km4 </ci>
+                      <ci> MAPKK </ci>
+                      <ci> k2cat </ci>
+                    </apply>
+                    <apply>
+                      <times/>
+                      <cn> 2 </cn>
+                      <ci> Km2 </ci>
+                      <ci> Km3 </ci>
+                      <ci> Km4 </ci>
+                      <ci> MAPKK </ci>
+                      <ci> k1cat </ci>
+                    </apply>
+                    <apply>
+                      <times/>
+                      <cn> 2 </cn>
+                      <ci> Km2 </ci>
+                      <ci> Km3 </ci>
+                      <ci> Km5 </ci>
+                      <ci> MKP3 </ci>
+                      <ci> k4cat </ci>
+                    </apply>
+                    <apply>
+                      <times/>
+                      <cn> -2 </cn>
+                      <ci> Km1 </ci>
+                      <ci> Km3 </ci>
+                      <ci> Km5 </ci>
+                      <ci> MAPKK </ci>
+                      <ci> k2cat </ci>
+                    </apply>
+                    <apply>
+                      <times/>
+                      <cn> -2 </cn>
+                      <ci> Km1 </ci>
+                      <ci> Km3 </ci>
+                      <ci> Km5 </ci>
+                      <ci> MKP3 </ci>
+                      <ci> k4cat </ci>
+                    </apply>
+                    <apply>
+                      <times/>
+                      <cn> -2 </cn>
+                      <ci> Km2 </ci>
+                      <ci> Km3 </ci>
+                      <ci> Km5 </ci>
+                      <ci> MAPKK </ci>
+                      <ci> k1cat </ci>
+                    </apply>
+                  </apply>
+                  <cn type="integer"> -1 </cn>
+                </apply>
+                <apply>
+                  <plus/>
+                  <apply>
+                    <times/>
+                    <cn type="integer"> -1 </cn>
+                    <apply>
+                      <power/>
+                      <apply>
+                        <plus/>
+                        <apply>
+                          <power/>
+                          <apply>
+                            <plus/>
+                            <apply>
+                              <times/>
+                              <cn> 500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -500 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1000 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k3cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 2 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k3cat </ci>
+                            </apply>
+                          </apply>
+                          <cn type="integer"> 2 </cn>
+                        </apply>
+                        <apply>
+                          <times/>
+                          <apply>
+                            <plus/>
+                            <apply>
+                              <times/>
+                              <cn> 4 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 4 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 4 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -4 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k2cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -4 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -4 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k4cat </ci>
+                            </apply>
+                          </apply>
+                          <apply>
+                            <plus/>
+                            <apply>
+                              <times/>
+                              <cn> 250000 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                              <apply>
+                                <power/>
+                                <ci> Mpp </ci>
+                                <cn type="integer"> 2 </cn>
+                              </apply>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 500 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k3cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> k1cat </ci>
+                              <apply>
+                                <power/>
+                                <ci> Mpp </ci>
+                                <cn type="integer"> 2 </cn>
+                              </apply>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> k3cat </ci>
+                              <apply>
+                                <power/>
+                                <ci> Mpp </ci>
+                                <cn type="integer"> 2 </cn>
+                              </apply>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1000 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> 1 </cn>
+                              <ci> Km1 </ci>
+                              <ci> Km2 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MKP3 </ci>
+                              <ci> Mpp </ci>
+                              <ci> k3cat </ci>
+                            </apply>
+                            <apply>
+                              <times/>
+                              <cn> -1 </cn>
+                              <ci> Km2 </ci>
+                              <ci> Km3 </ci>
+                              <ci> Km4 </ci>
+                              <ci> Km5 </ci>
+                              <ci> MAPKK </ci>
+                              <ci> Mpp </ci>
+                              <ci> k1cat </ci>
+                            </apply>
+                          </apply>
+                        </apply>
+                      </apply>
+                      <cn type="rational"> 1 <sep/> 2 </cn>
+                    </apply>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 500 </cn>
+                    <ci> Km1 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km4 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> k2cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 500 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MKP3 </ci>
+                    <ci> k4cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 1000 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km4 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> k1cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> -500 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> k1cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 1 </cn>
+                    <ci> Km1 </ci>
+                    <ci> Km2 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MKP3 </ci>
+                    <ci> k4cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 1 </cn>
+                    <ci> Km1 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km4 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> k2cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 1 </cn>
+                    <ci> Km1 </ci>
+                    <ci> Km4 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> Mpp </ci>
+                    <ci> k2cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 1 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km4 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> k1cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 1 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> Mpp </ci>
+                    <ci> k1cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 1 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km4 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> Mpp </ci>
+                    <ci> k1cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> 1 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km4 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MKP3 </ci>
+                    <ci> Mpp </ci>
+                    <ci> k3cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> -1 </cn>
+                    <ci> Km1 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km4 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> Mpp </ci>
+                    <ci> k2cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> -1 </cn>
+                    <ci> Km1 </ci>
+                    <ci> Km4 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MKP3 </ci>
+                    <ci> Mpp </ci>
+                    <ci> k3cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> -1 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km5 </ci>
+                    <ci> MKP3 </ci>
+                    <ci> Mpp </ci>
+                    <ci> k4cat </ci>
+                  </apply>
+                  <apply>
+                    <times/>
+                    <cn> -2 </cn>
+                    <ci> Km2 </ci>
+                    <ci> Km3 </ci>
+                    <ci> Km4 </ci>
+                    <ci> MAPKK </ci>
+                    <ci> Mpp </ci>
+                    <ci> k1cat </ci>
+                  </apply>
+                </apply>
+              </apply>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>

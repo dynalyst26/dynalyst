@@ -1,0 +1,112 @@
+nohup: ignoring input
+[ladder] B1_L3b-iso_r1 starts
+[nemotron_ladder] B1_L3b-iso_r1: In kapuy_2021_supplement.xml, model a loss-of-function mutation and sa ...
+    127031 in (34688 cached), 33085 out, $0.000; total $0.00
+
+1 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L3b-iso_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+[ladder] B1_L3b-iso_r2 starts
+[nemotron_ladder] B1_L3b-iso_r2: In kapuy_2021_supplement.xml, model a loss-of-function mutation and sa ...
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+02:29:57,775 - jax._src.xla_bridge - WARNING - An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+    583722 in (221136 cached), 188749 out, $0.000; total $0.00
+
+2 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L3b-iso_r2 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+vector index not cleaned: NameError name 'nn' is not defined
+clean slate: removed ['kapuy_2021_supplement_kade_p_KO.xml']
+[ladder] B1_L3b-iso_r3 starts
+[nemotron_ladder] B1_L3b-iso_r3: In kapuy_2021_supplement.xml, model a loss-of-function mutation and sa ...
+    146106 in (60704 cached), 41448 out, $0.000; total $0.00
+
+3 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L3b-iso_r3 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+[ladder] all done
+[ladder] B1_L0_r1 starts
+[nemotron_ladder] B1_L0_r1: In kapuy_2021_supplement.xml, model a loss-of-function mutation of the ...
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+    202901 in (60704 cached), 44084 out, $0.000; total $0.00
+
+4 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L0_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+vector index not cleaned: NameError name 'nn' is not defined
+clean slate: removed ['kapuy2021_AUEX_half.xml']
+[ladder] B1_L1_r1 starts
+[nemotron_ladder] B1_L1_r1: In kapuy_2021_supplement.xml, model a loss-of-function mutation of the ...
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+    260138 in (78048 cached), 73563 out, $0.000; total $0.00
+
+5 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L1_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+vector index not cleaned: NameError name 'nn' is not defined
+clean slate: removed ['kapuy2021_AUEX_half.xml']
+[ladder] B1_L2_r1 starts
+[nemotron_ladder] B1_L2_r1: In kapuy_2021_supplement.xml, model a loss-of-function mutation of the ...
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+    288884 in (82384 cached), 84669 out, $0.000; total $0.00
+
+6 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L2_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+vector index not cleaned: NameError name 'nn' is not defined
+clean slate: removed ['kapuy2021_AUEX_half.xml']
+[ladder] B1_L3_r1 starts
+[nemotron_ladder] B1_L3_r1: In kapuy_2021_supplement.xml, model a mutation that halves the functio ...
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+    416497 in (95392 cached), 97800 out, $0.000; total $0.00
+
+7 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L3_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+vector index not cleaned: NameError name 'nn' is not defined
+clean slate: removed ['kapuy_2021_supplement_AUEX_half.xml']
+[ladder] B1_L3b_r1 starts
+[nemotron_ladder] B1_L3b_r1: In kapuy_2021_supplement.xml, model a loss-of-function mutation and sa ...
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+05:34:20,054 - jax._src.xla_bridge - WARNING - An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+    564049 in (182112 cached), 99858 out, $0.000; total $0.00
+
+8 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L3b_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+vector index not cleaned: NameError name 'nn' is not defined
+clean slate: removed ['kapuy_2021_supplement_kade_p_0.xml']
+[ladder] B1_L4_r1 starts
+[nemotron_ladder] B1_L4_r1: In kapuy_2021_supplement.xml, model a loss-of-function mutation, and c ...
+[transformers] Disabling PyTorch because PyTorch >= 2.6 is required but found 2.5.1+cu121
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+    275437 in (73712 cached), 68180 out, $0.000; total $0.00
+
+9 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L4_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+vector index not cleaned: NameError name 'nn' is not defined
+clean slate: removed ['kapuy_2021_supplement_kaai0.xml']
+[ladder] B1_L5_r1 starts
+[nemotron_ladder] B1_L5_r1: In kapuy_2021_supplement.xml, does a loss-of-function mutation make th ...
+    86784 in (30352 cached), 27754 out, $0.000; total $0.00
+
+10 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L5_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+[ladder] B1_L6_r1 starts
+[nemotron_ladder] B1_L6_r1: In kapuy_2021_supplement.xml, what protects the cell from death under  ...
+    123905 in (47696 cached), 52083 out, $0.000; total $0.00
+
+11 prompts, $0.00 in all, $0.000 per prompt. Results: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/outputs/compare/nemotron_ladder/results.csv. Fill in the 'pass' column (1/0) from the .md answers.
+[ladder] B1_L6_r1 done; notebook: /E-drive/MOHITH/Thesis/Agent/dynalyst_v2/dynalyst_final_20261202/notebooks/benchmarks/nemotron_ladder/17_biological_ladder.ipynb
+[ladder] all done

@@ -1,0 +1,12 @@
+id,group,capability,turns,replies_sent,seconds,input_tokens,cached_tokens,output_tokens,cost_usd,answer_file,error,pass,notes,pass_if
+B1_L3b-iso_r1,Biological ladder,B1 L3b-iso,2,0,687,127031,34688,33085,0.0,B1_L3b-iso_r1.md,,,,see the notebook's score sheet
+B1_L3b-iso_r2,Biological ladder,B1 L3b-iso,2,0,2802,583722,221136,188749,0.0,B1_L3b-iso_r2.md,,,,see the notebook's score sheet
+B1_L3b-iso_r3,Biological ladder,B1 L3b-iso,2,0,727,146106,60704,41448,0.0,B1_L3b-iso_r3.md,,,,see the notebook's score sheet
+B1_L0_r1,Biological ladder,B1 L0,2,0,1141,202901,60704,44084,0.0,B1_L0_r1.md,,,,see the notebook's score sheet
+B1_L1_r1,Biological ladder,B1 L1,2,0,2540,260138,78048,73563,0.0,B1_L1_r1.md,,,,see the notebook's score sheet
+B1_L2_r1,Biological ladder,B1 L2,2,0,1659,288884,82384,84669,0.0,B1_L2_r1.md,,,,see the notebook's score sheet
+B1_L3_r1,Biological ladder,B1 L3,2,0,2750,416497,95392,97800,0.0,B1_L3_r1.md,,,,see the notebook's score sheet
+B1_L3b_r1,Biological ladder,B1 L3b,2,0,1656,564049,182112,99858,0.0,B1_L3b_r1.md,,,,see the notebook's score sheet
+B1_L4_r1,Biological ladder,B1 L4,2,0,1049,275437,73712,68180,0.0,B1_L4_r1.md,,,,see the notebook's score sheet
+B1_L5_r1,Biological ladder,B1 L5,1,0,827,86784,30352,27754,0.0,B1_L5_r1.md,,,,see the notebook's score sheet
+B1_L6_r1,Biological ladder,B1 L6,1,0,1224,123905,47696,52083,0.0,B1_L6_r1.md,,,,see the notebook's score sheet
